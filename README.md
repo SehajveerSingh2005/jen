@@ -21,6 +21,14 @@
 
 ## Features
 
+The Rune-based UI for the planned v1 is being developed separately in
+[`native/`](native/README.md). It provides a native tray, the Liquid ink orb,
+typed requests, click-to-talk, local AI and a capability/tool registry covering
+apps, media, volume, brightness, windows, screenshots, keyboard/clipboard,
+weather, live lookup and explicit memory.
+It is a development build; see the native README for setup and
+[`native/CAPABILITIES.md`](native/CAPABILITIES.md) for the current command list.
+
 - **Always Listening:** Hands-free interaction with a custom wake word ("Hey Jen").
 - **Noise-Resistant Engine:** Multi-frame debouncing and RMS volume gating to prevent false triggers from sneezes, coughs, or room noise.
 - **LLM-Powered Agent:** Natural language understanding via local (llama-server) or cloud (OpenAI/Anthropic) models — no fuzzy matching. Recommended local model: Qwen 3.5 4B (100% tool-selection accuracy in our eval).
