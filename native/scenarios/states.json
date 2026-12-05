@@ -1,0 +1,9 @@
+{
+  "events": [
+    { "t": 0.1, "type": "tap", "key": "Listening", "hold": 0.03 },
+    { "t": 0.8, "type": "tap", "key": "Thinking", "hold": 0.03 },
+    { "t": 1.5, "type": "tap", "key": "Speaking", "hold": 0.03 },
+    { "t": 2.2, "type": "tap", "key": "Attention", "hold": 0.03 },
+    { "t": 2.9, "type": "tap", "key": "Resting", "hold": 0.03 }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "events": [
+    { "t": 0.01, "type": "tap", "key": "style-ASCII", "hold": 0.03 },
+    { "t": 0.1, "type": "tap", "key": "charset-Dense", "hold": 0.03 },
+    { "t": 0.6, "type": "tap", "key": "charset-Binary", "hold": 0.03 },
+    { "t": 1.1, "type": "tap", "key": "theme-light", "hold": 0.03 },
+    { "t": 1.6, "type": "tap", "key": "palette-Mint", "hold": 0.03 },
+    { "t": 2.1, "type": "tap", "key": "Speaking", "hold": 0.03 }
+  ]
+}
