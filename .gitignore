@@ -7,6 +7,9 @@ dist
 dist-ssr
 /src-tauri/target
 /src-tauri/gen
+/native/target
+/native/models/
+/native/.venv/
 /src-tauri/binaries/
 
 # Sidecars & Generated Binaries

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:native": "python native/dev.py",
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri"
