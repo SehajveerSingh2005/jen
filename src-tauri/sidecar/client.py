@@ -45,6 +45,7 @@ class LLMClient:
         timeout: float = 30.0,
         max_retries: int = 2,
         extra_body: dict | None = None,
+        trust_env: bool = True,
     ):
         self.base_url = base_url.rstrip("/")
         self.api_key = api_key
@@ -52,6 +53,7 @@ class LLMClient:
         self.timeout = timeout
         self.max_retries = max_retries
         self.extra_body = extra_body or {}
+        self.trust_env = trust_env
 
     def _post(self, payload: dict) -> dict:
         """Single network seam. Raises TransientLLMError or LLMError."""
@@ -64,6 +66,7 @@ class LLMClient:
                 headers=headers,
                 json=payload,
                 timeout=self.timeout,
+                trust_env=self.trust_env,
             )
         except (httpx.TimeoutException, httpx.TransportError) as e:
             raise TransientLLMError(str(e)) from e
