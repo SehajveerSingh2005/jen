@@ -106,8 +106,9 @@ iterating. Set `INNO_SETUP` if `ISCC.exe` is not in the standard location.
 
 The installer is deliberately small. On first launch Jen downloads the local
 model, Whisper, Kokoro, wake features, and the Vulkan/CPU llama runtimes into
-`%LOCALAPPDATA%\Jen\native`, reusing matching Tauri files when present. The
-setup screen reports progress; each file is SHA-256 checked and resume-capable.
+`%LOCALAPPDATA%\Jen\native` (about 3.5 GB total), reusing matching Tauri files
+when present. The setup screen reports progress; each file is SHA-256 checked
+and resume-capable, and setup checks free disk space before starting.
 Builds are unsigned until SignPath is configured.
 
 ## Glass panel UI
