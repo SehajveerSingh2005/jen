@@ -154,6 +154,13 @@ fn hero_active(state: &State) -> bool {
         && state.input.text.is_empty()
 }
 
+#[derive(Clone, Default)]
+pub struct SetupStatus {
+    pub text: String,
+    pub percent: f32,
+    pub failed: bool,
+}
+
 #[derive(Default)]
 pub struct State {
     pub orb: Orb,
@@ -166,6 +173,7 @@ pub struct State {
     pub input: TextEdit,
     pub(crate) hero: Hero,
     pub messages: Vec<(String, String)>,
+    pub setup: Option<SetupStatus>,
     pub detail: String,
     pub active_request: Option<u64>,
     pub next_request: u64,
@@ -322,6 +330,25 @@ impl State {
             start_in_tray: self.start_in_tray,
         });
     }
+    fn retry_setup(&mut self) {
+        let (Some(bridge), Some(handle)) = (self.bridge.clone(), self.handle.clone()) else {
+            return;
+        };
+        self.setup = Some(SetupStatus {
+            text: "Retrying local setup…".into(),
+            percent: 0.0,
+            failed: false,
+        });
+        self.detail = "Retrying local setup…".into();
+        let online = self.online_speech;
+        let speak = self.voice_output;
+        bridge.stop_main();
+        bridge.warm(
+            Arc::new(move |event| handle.update(move |state, _| state.receive(event))),
+            online,
+            speak,
+        );
+    }
     fn message(&mut self, who: &str, message: String) {
         self.messages.push((who.into(), message));
         if self.messages.len() > 30 {
@@ -400,8 +427,29 @@ impl State {
         if event.id != 0 && self.active_request != Some(event.id) {
             return;
         }
+        if event.kind == "setup" {
+            let first = self.setup.is_none();
+            if first && !self.orb.visible {
+                // A tray launch should still show the first-run download.
+                if let Some(handle) = &self.handle {
+                    handle.open();
+                }
+            }
+            let failed = event.phase == "error";
+            self.setup = Some(SetupStatus {
+                text: event.text.clone(),
+                percent: event.percent.clamp(0.0, 100.0),
+                failed,
+            });
+            self.detail = event.text;
+            self.publish();
+            return;
+        }
         if event.kind == "warmup" {
             let ready = event.text.starts_with("Ready");
+            if ready {
+                self.setup = None;
+            }
             if self.active_request.is_none()
                 && !self.wake_pending
                 && (!ready || self.orb.phase == GlyphState::Thinking)
@@ -1243,11 +1291,94 @@ fn dot_field(state: &State, panel: Panel) -> El {
 }
 
 fn status_text(state: &State, panel: Panel) -> El {
+    if let Some(setup) = &state.setup {
+        return text(if setup.failed {
+            "setup failed"
+        } else {
+            "setting up"
+        })
+        .font(TextStyle::new(11.5, 500.0))
+        .color(if setup.failed {
+            panel.danger.alpha(0.9)
+        } else {
+            panel.dim
+        });
+    }
     let tone = status_color(state, panel);
     let active = state.busy() || state.orb.phase == GlyphState::Error;
     text(phase_word(state.orb.phase))
         .font(TextStyle::new(11.5, 500.0))
         .color(if active { tone.alpha(0.9) } else { panel.faint })
+}
+
+fn setup_view(setup: &SetupStatus, panel: Panel) -> El {
+    let percent = setup.percent.clamp(0.0, 100.0);
+    let tone = if setup.failed {
+        panel.danger
+    } else {
+        panel.accent
+    };
+    col()
+        .key("setup-page")
+        .w_full()
+        .grow(1.0)
+        .min_h(0.0)
+        .center()
+        .gap(14.0)
+        .child(mark(panel))
+        .child(
+            text(if setup.failed {
+                "setup hit a snag."
+            } else {
+                "setting up jen."
+            })
+            .font(TextStyle::new(54.0, 500.0).tracking(-1.6))
+            .color(panel.text),
+        )
+        .child(
+            text(setup.text.clone())
+                .wrap()
+                .max_w(460.0)
+                .font(TextStyle::new(14.5, 400.0))
+                .color(panel.dim),
+        )
+        .child(
+            row().w(340.0).h(4.0).radius(2.0).fill(panel.surface).child(
+                el().w(340.0 * percent / 100.0)
+                    .h(4.0)
+                    .radius(2.0)
+                    .fill(tone),
+            ),
+        )
+        .child(
+            text(if setup.failed {
+                "Check the connection, then try again.".to_string()
+            } else {
+                format!("{percent:.0}% · one-time download")
+            })
+            .font(mono(9.0, 500.0, 0.4))
+            .color(if setup.failed {
+                panel.danger
+            } else {
+                panel.faint
+            }),
+        )
+        .child(
+            text("The local model, speech models and runtime are fetched only when missing.")
+                .wrap()
+                .max_w(440.0)
+                .font(mono(8.5, 400.0, 0.2))
+                .color(panel.faint),
+        )
+        .children(setup.failed.then(|| {
+            row().w_full().justify_center().child(choice(
+                "setup-retry",
+                "try again",
+                true,
+                panel,
+                |state| state.retry_setup(),
+            ))
+        }))
 }
 
 fn panel_shell(state: &State, cx: &mut Cx<State>, body: El) -> El {
@@ -1664,6 +1795,15 @@ fn composer(state: &State, panel: Panel) -> El {
 
 fn assistant_view(state: &State, cx: &mut Cx<State>) -> El {
     let panel = panel(state);
+    if let Some(setup) = &state.setup {
+        return panel_shell(
+            state,
+            cx,
+            setup_view(setup, panel)
+                .instant_changes()
+                .transition(page_transition()),
+        );
+    }
     let transcript = if state.messages.is_empty() {
         chat_hero(state, panel)
     } else {
@@ -2199,6 +2339,31 @@ mod tests {
         assert_eq!(hero.text(), "open something.");
         hero.advance(now + 0.1, false, &mut tx);
         assert_eq!(hero.text(), "hey.");
+    }
+
+    #[test]
+    fn setup_progress_drives_the_setup_screen_until_warmup_is_ready() -> Result<(), &'static str> {
+        let mut rt = runtime();
+        rt.state.receive(
+            serde_json::from_str(
+                r#"{"version":1,"id":0,"type":"setup","phase":"download","text":"Downloading Qwen 3.5 4B…","percent":42}"#,
+            )
+            .map_err(|_| "setup event")?,
+        );
+        rt.frame(0.0);
+        assert!(rt.presented("setup-page").is_some());
+        assert_eq!(
+            rt.state.setup.as_ref().map(|setup| setup.percent),
+            Some(42.0)
+        );
+        rt.state.receive(
+            serde_json::from_str(
+                r#"{"version":1,"id":0,"type":"warmup","text":"Ready · local processing"}"#,
+            )
+            .map_err(|_| "warmup event")?,
+        );
+        assert!(rt.state.setup.is_none());
+        Ok(())
     }
 
     #[test]

@@ -3,7 +3,7 @@ use serde::Deserialize;
 use serde_json::json;
 use std::{
     io::{self, BufRead, BufReader, Read, Write},
-    path::PathBuf,
+    path::{Path, PathBuf},
     process::{Child, Command, Stdio},
     sync::{
         Arc, Mutex,
@@ -31,6 +31,8 @@ pub struct Event {
     #[serde(default)]
     pub level: f32,
     #[serde(default)]
+    pub percent: f32,
+    #[serde(default)]
     pub score: f32,
     #[serde(default)]
     pub rms: f32,
@@ -48,6 +50,7 @@ impl Event {
             ok: false,
             generation: 0,
             level: 0.0,
+            percent: 0.0,
             score: 0.0,
             rms: 0.0,
         }
@@ -345,6 +348,26 @@ impl Drop for Bridge {
         }
     }
 }
+fn is_executable(path: &Path) -> bool {
+    path.is_file()
+        && path
+            .extension()
+            .is_some_and(|extension| extension.eq_ignore_ascii_case("exe"))
+}
+
+fn packaged_backend() -> Option<PathBuf> {
+    let directory = std::env::current_exe().ok()?.parent()?.to_path_buf();
+    [
+        "jen-backend.exe",
+        "backend/jen-backend.exe",
+        "resources/backend/jen-backend.exe",
+        "jen-backend/jen-backend.exe",
+    ]
+    .into_iter()
+    .map(|name| directory.join(name))
+    .find(|path| path.is_file())
+}
+
 impl Session {
     fn start(sink: Sink) -> io::Result<Self> {
         Self::launch(
@@ -360,33 +383,47 @@ impl Session {
         )
     }
     fn launch(sink: Sink, wake: bool, config: WakeConfig) -> io::Result<Self> {
-        let backend = if wake {
-            PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("backend/wake_word.py")
-        } else {
-            std::env::var_os("JEN_BACKEND")
-                .map(PathBuf::from)
-                .unwrap_or_else(|| {
-                    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("backend/main.py")
-                })
-        };
-        if !backend.is_file() {
-            return Err(io::Error::other(
-                "Development backend missing; set JEN_BACKEND to native/backend/main.py",
-            ));
-        }
-        let python = std::env::var_os("JEN_PYTHON").unwrap_or_else(|| {
-            let local = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".venv/Scripts/python.exe");
-            if local.is_file() {
-                local.into_os_string()
-            } else {
-                "python".into()
+        // Installed builds carry one backend executable; a source checkout runs
+        // the scripts through .venv. JEN_BACKEND can point at either for tests.
+        let configured = std::env::var_os("JEN_BACKEND").map(PathBuf::from);
+        let packaged = configured
+            .as_ref()
+            .filter(|path| is_executable(path))
+            .cloned()
+            .or_else(packaged_backend);
+        let mut command = if let Some(program) = packaged {
+            let mut command = Command::new(program);
+            if wake {
+                command.arg("--wake");
             }
-        });
-        let mut command = Command::new(python);
+            command
+        } else {
+            let backend = configured.unwrap_or_else(|| {
+                if wake {
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("backend/wake_word.py")
+                } else {
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("backend/main.py")
+                }
+            });
+            if !backend.is_file() {
+                return Err(io::Error::other(
+                    "Backend missing; set JEN_BACKEND to native/backend/main.py",
+                ));
+            }
+            let python = std::env::var_os("JEN_PYTHON").unwrap_or_else(|| {
+                let local =
+                    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(".venv/Scripts/python.exe");
+                if local.is_file() {
+                    local.into_os_string()
+                } else {
+                    "python".into()
+                }
+            });
+            let mut command = Command::new(python);
+            command.arg("-u").arg(backend).env("PYTHONUTF8", "1");
+            command
+        };
         command
-            .arg("-u")
-            .arg(backend)
-            .env("PYTHONUTF8", "1")
             .stdin(Stdio::piped())
             .stdout(Stdio::piped())
             .stderr(Stdio::null());

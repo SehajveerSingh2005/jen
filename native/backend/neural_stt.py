@@ -93,9 +93,15 @@ def normalized_pcm(audio):
 
 def local_model():
     from faster_whisper import WhisperModel
-    path = Path(os.environ.get("JEN_WHISPER_MODEL", str(Path(__file__).resolve().parents[1] / "models/whisper-small.en")))
+    from assets import asset_root
+    path = Path(
+        os.environ.get(
+            "JEN_WHISPER_MODEL",
+            str(asset_root() / "models/whisper-small.en"),
+        )
+    )
     if not (path / "model.bin").is_file():
-        raise RuntimeError("Run native/setup-neural-speech.py to install local Whisper.")
+        raise RuntimeError("Local Whisper is not installed yet; Jen could not fetch it.")
     return WhisperModel(str(path), device="cpu", compute_type="int8", cpu_threads=min(6, os.cpu_count() or 4), local_files_only=True)
 
 

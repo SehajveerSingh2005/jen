@@ -21,7 +21,13 @@ def local_voice():
     if _voice is not None:
         return _voice
     from kokoro_onnx import Kokoro
-    root = Path(os.environ.get("JEN_KOKORO_DIR", str(Path(__file__).resolve().parents[1] / "models/kokoro")))
+    from assets import asset_root
+    root = Path(
+        os.environ.get(
+            "JEN_KOKORO_DIR",
+            str(asset_root() / "models/kokoro"),
+        )
+    )
     _voice = Kokoro(str(root / "kokoro-v1.0.int8.onnx"), str(root / "voices-v1.0.bin"))
     return _voice
 

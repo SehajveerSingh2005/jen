@@ -53,11 +53,11 @@ def strip_wake(text):
 
 def detector():
     from openwakeword.model import Model
-    root = Path(__file__).resolve().parents[1]
-    head = Path(os.environ.get("JEN_WAKE_MODEL", str(root.parent / "src-tauri/hey_jen.onnx")))
-    features = root / "models/wake"
-    if not head.is_file() or not all((features / f).is_file() for f in ("melspectrogram.onnx", "embedding_model.onnx")):
-        raise RuntimeError("Hey Jen model missing. Run native/setup-wake.py; JEN_WAKE_MODEL can select your trained ONNX file.")
+    from assets import asset_root, wake_model
+    head = wake_model()
+    features = asset_root() / "models/wake"
+    if head is None or not all((features / f).is_file() for f in ("melspectrogram.onnx", "embedding_model.onnx")):
+        raise RuntimeError("Hey Jen model missing; the first-run setup did not finish.")
     return Model(wakeword_models=[str(head)], inference_framework="onnx",
         melspec_model_path=str(features / "melspectrogram.onnx"),
         embedding_model_path=str(features / "embedding_model.onnx"))

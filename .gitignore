@@ -9,6 +9,10 @@ dist-ssr
 /src-tauri/gen
 /native/target
 /native/models/
+/native/llama-cpu/
+/native/llama-vulkan/
+/native/dist/
+/native/release/
 /native/.venv/
 /src-tauri/binaries/
 

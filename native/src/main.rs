@@ -47,6 +47,14 @@ fn main() -> Result<(), Box<dyn Error>> {
                 s.appearance_page = false;
                 s.orb.appearance.dark = false;
             }),
+            ("setup", |s: &mut State| {
+                s.appearance_page = false;
+                s.setup = Some(ui::SetupStatus {
+                    text: "Downloading Qwen 3.5 4B…".into(),
+                    percent: 42.0,
+                    failed: false,
+                });
+            }),
             ("conversation", |s: &mut State| {
                 s.appearance_page = false;
                 s.orb.animate = false;

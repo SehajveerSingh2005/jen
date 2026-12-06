@@ -9,6 +9,7 @@ import threading
 import httpx
 
 from client import LLMClient, LLMError
+from assets import asset_root, legacy_root
 
 
 class LocalModel:
@@ -28,9 +29,19 @@ class LocalModel:
         if self.client and self.process and self.process.poll() is None:
             return self.client
         self.close()
-        appdata = Path(os.environ.get("APPDATA", str(self.repo))) / "com.sehaj.jen"
-        model = Path(os.environ.get("JEN_MODEL", str(appdata / "models/Qwen3.5-4B-Q4_K_M.gguf")))
-        attempts = self._attempts(appdata, model)
+        root = asset_root()
+        legacy = legacy_root() or root
+        model = Path(
+            os.environ.get(
+                "JEN_MODEL",
+                str(root / "models/Qwen3.5-4B-Q4_K_M.gguf"),
+            )
+        )
+        if not model.is_file():
+            inherited = legacy / "models/Qwen3.5-4B-Q4_K_M.gguf"
+            if inherited.is_file():
+                model = inherited
+        attempts = self._attempts(root, legacy, model)
         if not attempts:
             raise LLMError("Local model/runtime not found. Set JEN_MODEL and JEN_LLAMA_SERVER, or install the beta's Qwen model first.")
         errors = []
@@ -44,7 +55,7 @@ class LocalModel:
                     self.emit("thinking", "GPU model unavailable; retrying on CPU…")
         raise LLMError(errors[-1] if errors else "The local model could not start.")
 
-    def _attempts(self, appdata: Path, model: Path) -> list[tuple[Path, int]]:
+    def _attempts(self, root: Path, legacy: Path, model: Path) -> list[tuple[Path, int]]:
         """Prefer the installed Vulkan runtime, then fall back to CPU."""
         if not model.is_file():
             return []
@@ -54,16 +65,22 @@ class LocalModel:
             if not binary.is_file():
                 return []
             return [(binary, self._gpu_layers(binary))]
-        vulkan = appdata / "llama-vulkan/llama-server.exe"
+        vulkan_candidates = [
+            root / "llama-vulkan/llama-server.exe",
+            legacy / "llama-vulkan/llama-server.exe",
+        ]
+        vulkan = next((path for path in vulkan_candidates if path.is_file()), None)
         cpu_candidates = [
+            root / "llama-cpu/llama-server.exe",
             self.repo / "src-tauri/llama-server-x86_64-pc-windows-msvc.exe",
             self.repo / "src-tauri/binaries/llama-server-x86_64-pc-windows-msvc.exe",
         ]
         cpu = next((path for path in cpu_candidates if path.is_file()), None)
         attempts = []
-        layers = self._gpu_layers(vulkan)
-        if vulkan.is_file() and layers > 0:
-            attempts.append((vulkan, layers))
+        if vulkan is not None:
+            layers = self._gpu_layers(vulkan)
+            if layers > 0:
+                attempts.append((vulkan, layers))
         if cpu and cpu != vulkan:
             attempts.append((cpu, 0))
         return attempts

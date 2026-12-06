@@ -12,10 +12,11 @@ from memory import MemoryStore
 try:  # package import in tests; flat import when this file is the script.
     from .flow import Assistant
     from .runtime import LocalModel
-    from . import speech
+    from . import assets, speech
 except ImportError:
     from flow import Assistant
     from runtime import LocalModel
+    import assets
     import speech
 
 VERSION = 1
@@ -51,11 +52,19 @@ def main():
                     speech.prepare(request.get("speech","local"));continue
                 if request.get("type")=="warmup":
                     provider=request.get("speech","local")
-                    if request.get("speak") is True:
-                        speech.prepare(provider, keep_warm=True)
-                    speech.prepare_listen(provider)
+                    speak=request.get("speak") is True
+                    def setup_event(payload):
+                        emit({"id":0,"type":"setup",**payload})
                     def warm_model():
                         try:
+                            missing = assets.check()
+                            if missing:
+                                setup_event({"phase":"start","text":f"Installing {len(missing)} local components…","percent":0.0})
+                                assets.ensure_assets(setup_event)
+                                setup_event({"phase":"ready","text":"Starting the local model…","percent":100.0})
+                            if speak:
+                                speech.prepare(provider, keep_warm=True)
+                            speech.prepare_listen(provider)
                             model.get()
                             # Prime the action prompt + tool schemas so the first
                             # real request does not pay prompt evaluation.
@@ -65,18 +74,19 @@ def main():
                                 pass
                             emit({"id":0,"type":"warmup","text":"Ready · local processing"})
                         except Exception as error:
+                            setup_event({"phase":"error","text":f"Local setup failed: {str(error)[:300]}","percent":0.0})
                             emit({"id":0,"type":"warmup","text":f"Local model unavailable: {str(error)[:300]}"})
                         # Do not start the idle-release timer: startup warmup
                         # deliberately stays resident until the first request
                         # completes.
                     threading.Thread(target=warm_model,daemon=True).start()
                     continue
-                current = request.get("id")
-                if not isinstance(current, int) or isinstance(current, bool) or current < 1:
-                    raise ValueError("Invalid request ID.")
                 kind = request.get("type")
                 if kind == "shutdown":
                     break
+                current = request.get("id")
+                if not isinstance(current, int) or isinstance(current, bool) or current < 1:
+                    raise ValueError("Invalid request ID.")
                 if kind not in {"text", "listen"}:
                     raise ValueError("Unknown request type.")
                 text = request.get("text", "")
@@ -131,4 +141,13 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    if "--setup-check" in sys.argv:
+        from assets import check
+
+        print(json.dumps({"missing": [asset.key for asset in check()]}))
+    elif "--wake" in sys.argv:
+        sys.argv.remove("--wake")
+        from wake_word import main as wake_main
+        wake_main()
+    else:
+        main()
