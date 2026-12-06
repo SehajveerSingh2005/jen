@@ -1,6 +1,6 @@
 # Jen native shell
 
-First usable development slice toward Jen v1: Rune UI, liquid matrix orb, typed requests, click-to-talk, local speech output and a bounded local assistant core. The existing Tauri beta remains a separate application. This is not yet an installer or a complete beta replacement.
+First usable development slice toward Jen v1: Rune UI, liquid matrix orb, typed requests, click-to-talk, local speech output and a bounded local assistant core. The existing Tauri beta remains a separate application. A native one-folder backend and Inno Setup installer are now staged; code signing and the final public release process are still pending.
 
 ## Use the assistant
 
@@ -13,7 +13,7 @@ native/.venv/Scripts/python.exe native/setup-neural-speech.py
 native/.venv/Scripts/python.exe native/setup-wake.py
 ```
 
-This workspace already has that environment and both neural speech models.
+This workspace already has that environment and both neural speech models. Missing models, speech assets and llama runtimes are installed automatically on first launch; the setup scripts above remain useful for an offline or pre-seeded development machine.
 
 - Type a request and press Enter / Send. Start with `open notepad` or `what time is it?`.
 - Click **Talk**, wait for **Listening…**, and say one request. Recording ends after the configured end silence (default 2.8 seconds, adjustable 1–5 s) or an 18-second utterance limit. The orb switches to Thinking during transcription and Speaking when playback begins.
@@ -30,9 +30,9 @@ Current capabilities: known app launch, browser search, named-song playback on Y
 
 **End of speech** is configurable in Settings (`End silence`, default 2.8 s). **Follow-up** can keep listening for a configurable 4–15 second window after a voice reply, without requiring the wake word; it chains at most two follow-ups and ends quietly on a timeout. **Compound actions** can call up to three tools in order, such as “type this and press enter”, “open Chrome and search this”, or “resume music and turn the volume up”. Voice barge-in during TTS is designed but not implemented yet; it needs a cancellable backend/TTS path that keeps the model loaded. Ctrl+Shift+R (the default, changeable in Settings) activates voice input globally; tray actions open the dashboard, start Talk, stop work or quit.
 
-The model process starts with the app and preloads the local model in the background, so the first real request does not pay the cold load. It prefers the installed Vulkan runtime (`%APPDATA%\com.sehaj.jen\llama-vulkan`) and offloads the model to the GPU; if that fails to start it falls back to the CPU runtime. Set `JEN_GPU_LAYERS=0` to force CPU, or override `JEN_LLAMA_SERVER` / `JEN_GPU_LAYERS` explicitly. Startup also primes the model's KV cache with the action prompt/tool schemas and prewarms the local Kokoro voice and Whisper worker. After a request the model follows the existing two-minute idle release. No model is downloaded automatically. Override paths with `JEN_MODEL` / `JEN_LLAMA_SERVER`. Loopback HTTP bypasses proxy environment settings and uses a per-process API key. Rust owns the backend process in a Windows kill-on-close job.
+The model process starts with the app and preloads the local model in the background, so the first real request does not pay the cold load. It prefers the installed Vulkan runtime (`%LOCALAPPDATA%/Jen/native/llama-vulkan`, or the Tauri beta's `%APPDATA%/com.sehaj.jen/llama-vulkan`) and offloads the model to the GPU; if that fails to start it falls back to the CPU runtime. Set `JEN_GPU_LAYERS=0` to force CPU, or override `JEN_LLAMA_SERVER` / `JEN_GPU_LAYERS` explicitly. Startup also primes the model's KV cache with the action prompt/tool schemas and prewarms the local Kokoro voice and Whisper worker. After a request the model follows the existing two-minute idle release. Missing assets are downloaded automatically on first launch with SHA-256 verification and resumable partial files; existing Tauri Qwen/Vulkan files are reused. Override paths with `JEN_MODEL` / `JEN_LLAMA_SERVER` or `JEN_ASSET_DIR`. Loopback HTTP bypasses proxy environment settings and uses a per-process API key. Rust owns the backend process in a Windows kill-on-close job.
 
-Recognition now uses [faster-whisper](https://github.com/SYSTRAN/faster-whisper); speech output uses [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx). These replace the first slice's small Vosk/Windows SAPI defaults. `JEN_WHISPER_MODEL` and `JEN_KOKORO_DIR` override asset locations. Downloads happen only in the setup script; inference uses local files. Local Whisper now runs in a persistent worker prewarmed at startup; the microphone still opens only for an active request, so nothing listens while Jen is idle. The local Kokoro worker is also prewarmed at startup (when Speak replies is on), reuses its loaded model across turns, plays answers sentence by sentence, and releases after 120 seconds idle. Online speech remains one-shot Google/Edge. Microphone accuracy and noisy-room behavior still need real-user testing. The orb tracks actual assistant phases and measured microphone/playback RMS. Listening draws inward pulses through the fluid; speaking sends pulses outward. Simulation remains an appearance-preview option.
+Recognition now uses [faster-whisper](https://github.com/SYSTRAN/faster-whisper); speech output uses [Kokoro ONNX](https://github.com/thewh1teagle/kokoro-onnx). These replace the first slice's small Vosk/Windows SAPI defaults. `JEN_WHISPER_MODEL` and `JEN_KOKORO_DIR` override asset locations. Downloads happen only during first-run setup; inference uses local files. Local Whisper now runs in a persistent worker prewarmed at startup; the microphone still opens only for an active request, so nothing listens while Jen is idle. The local Kokoro worker is also prewarmed at startup (when Speak replies is on), reuses its loaded model across turns, plays answers sentence by sentence, and releases after 120 seconds idle. Online speech remains one-shot Google/Edge. Microphone accuracy and noisy-room behavior still need real-user testing. The orb tracks actual assistant phases and measured microphone/playback RMS. Listening draws inward pulses through the fluid; speaking sends pulses outward. Simulation remains an appearance-preview option.
 
 Short local utterances no longer pass through a second VAD and a blanket `no_speech_prob` cutoff after the recorder has detected speech. PCM input receives bounded gain and short silence padding; genuinely silent input is rejected before inference. Online recognition now receives the same bounded gain instead of the raw low-level array signal. Endpointing waits 2.8 seconds of silence by default (setting range 1–5 s), so a natural hesitation before the final word (for example, "the meaning of a … dicot") no longer truncates the transcript. This addresses the observed tail loss, but does not establish accuracy for every microphone or accent.
 
@@ -40,7 +40,7 @@ Wake prerequisites are the openWakeWord dependency and two shared ONNX feature f
 
 Wake transcripts strip “Hey Jen” and common near-miss transcriptions such as “agent” or “pigeon” before the command reaches the assistant. One-word commands like “pause” are normalized before shortcut matching, so trailing punctuation cannot prevent the media route.
 
-The default data directory is `%LOCALAPPDATA%/Jen/native` (`JEN_DATA_DIR` overrides it). Only explicitly requested facts are persisted. Conversation transcripts and model context stay in memory for this session. Voice recordings are not saved. This development build requires Python; `JEN_PYTHON` can select its executable. Packaging Python/runtime assets is a later milestone.
+The default data directory is `%LOCALAPPDATA%/Jen/native` (`JEN_DATA_DIR` overrides it); downloaded models and runtimes live under the same root. Only explicitly requested facts are persisted. Conversation transcripts and model context stay in memory for this session. Voice recordings are not saved. Source builds use `JEN_PYTHON` to select Python; the installer ships a PyInstaller onedir backend and needs no system Python.
 
 Validation includes Python/Rust suites, real CPU inference (`4`, then a contextual follow-up yielding `12`) and local synthesis-to-recognition smoke checks. Tests use dry-run executors or fakes for OS actions. Native process cleanup is covered by a Windows job test. PyAV is pinned to 16.1.0 because version 19 removed a decoding argument used by faster-whisper 1.2.1.
 
@@ -88,6 +88,27 @@ cargo run --release --manifest-path native/Cargo.toml
 Normal launches start in the tray with the orb hidden when **Startup → start in tray** is on (the default); turn it off to open the 760 × 600 glass panel dashboard (minimum 700 × 520) at launch. `-- --dashboard` always opens the dashboard. Closing the dashboard hides it and keeps Jen alive in the tray; **Quit Jen** is in the tray menu. Talk, the global activation shortcut (Ctrl+Shift+R by default, configurable in Settings) or a detected wake phrase condenses the orb into view; 1.6 seconds after the turn it evaporates and hides. The original beta activation, success and error cues are embedded as PCM copies of the original assets, with a Sounds toggle in Settings. `--no-wake` disables background detection; `--orb-preview --no-wake` shows an idle benchmark orb. Measure the resting
 shell with `powershell -File native/measure-idle.ps1 -Seconds 60`; the script
 launches its own preview and stops that process afterward.
+
+## Native release
+
+The backend is packaged as a one-folder PyInstaller build, not onefile, so
+speech DLLs and Kokoro/Whisper data remain visible and startup stays fast.
+
+```powershell
+native/.venv/Scripts/python.exe -m pip install -r native/requirements.txt -r native/requirements-build.txt
+native/.venv/Scripts/python.exe native/build_release.py
+```
+
+`build_release.py` builds `jen-native.exe` and `backend/`, stages them under
+`native/release/Jen`, and builds `native/dist/Jen-Setup-<version>.exe` with
+Inno Setup. Use `--skip-cargo`, `--skip-backend` or `--no-installer` while
+iterating. Set `INNO_SETUP` if `ISCC.exe` is not in the standard location.
+
+The installer is deliberately small. On first launch Jen downloads the local
+model, Whisper, Kokoro, wake features, and the Vulkan/CPU llama runtimes into
+`%LOCALAPPDATA%\Jen\native`, reusing matching Tauri files when present. The
+setup screen reports progress; each file is SHA-256 checked and resume-capable.
+Builds are unsigned until SignPath is configured.
 
 ## Glass panel UI
 
