@@ -27,9 +27,17 @@ def stop(process, control):
         process.wait(timeout=5)
 
 
+def launch_command(control, dashboard):
+    command = [str(ROOT / "target/debug/jen-native.exe"), "--dev-control", str(control)]
+    if dashboard:
+        command.append("--dashboard")
+    return command
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="Build the development binary and exit")
+    parser.add_argument("--dashboard", action="store_true", help="Force the chat window open on launch")
     args = parser.parse_args()
     environment = dict(os.environ)
     environment.setdefault("JEN_PYTHON", str(ROOT / ".venv/Scripts/python.exe")
@@ -56,10 +64,9 @@ def main():
                     continue
                 if result.returncode == 0:
                     control.write_text("run", encoding="utf-8")
-                    process = subprocess.Popen([str(ROOT / "target/debug/jen-native.exe"),
-                        "--dashboard", "--dev-control", str(control)], cwd=ROOT.parent, env=environment,
+                    process = subprocess.Popen(launch_command(control, args.dashboard), cwd=ROOT.parent, env=environment,
                         creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
-                    print(f"Jen running · PID {process.pid}", flush=True)
+                    print(f"Jen running · PID {process.pid}" + ("" if args.dashboard else " (tray)"), flush=True)
                 else:
                     print("Build failed. Save a Rust file to retry.", flush=True)
                 previous = snapshot()
@@ -80,10 +87,9 @@ def main():
             else:
                 print("Python changed · restarting Jen…", flush=True)
                 control.write_text("run", encoding="utf-8")
-                process = subprocess.Popen([str(ROOT / "target/debug/jen-native.exe"),
-                    "--dev-control", str(control)], cwd=ROOT.parent, env=environment,
+                process = subprocess.Popen(launch_command(control, args.dashboard), cwd=ROOT.parent, env=environment,
                     creationflags=subprocess.CREATE_NEW_PROCESS_GROUP)
-                print(f"Jen running · PID {process.pid}", flush=True)
+                print(f"Jen running · PID {process.pid}" + ("" if args.dashboard else " (tray)"), flush=True)
             previous = current
     except KeyboardInterrupt:
         return 0

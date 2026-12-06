@@ -73,7 +73,7 @@ From the repository root:
 pnpm dev:native
 ```
 
-The first run builds the debug dependencies once. Subsequent Rust edits use incremental builds and automatically restart Jen. Backend `.py` edits restart the app without rebuilding Rust. This is a rebuild/restart loop, not Vite-style state-preserving hot replacement: in-session conversation and appearance edits reset on restart. The supervisor watches only source and Cargo files, so model downloads and Python caches do not trigger restarts. Dev mode opens the compact dashboard automatically. Ctrl+C stops the app and its owned backend/model processes. `python native/dev.py --check` builds without opening a window. `JEN_PYTHON` overrides the interpreter; otherwise the app and supervisor prefer `native/.venv`.
+The first run builds the debug dependencies once. Subsequent Rust edits use incremental builds and automatically restart Jen. Backend `.py` edits restart the app without rebuilding Rust. This is a rebuild/restart loop, not Vite-style state-preserving hot replacement: in-session conversation and appearance edits reset on restart. The supervisor watches only source and Cargo files, so model downloads and Python caches do not trigger restarts. Dev mode respects **Window → open chat on launch**; add `pnpm dev:native -- --dashboard` to force the chat window open. Ctrl+C stops the app and its owned backend/model processes. `python native/dev.py --check` builds without opening a window. `JEN_PYTHON` overrides the interpreter; otherwise the app and supervisor prefer `native/.venv`.
 
 Native Rust edits still require compilation. Release builds remain useful for performance measurements and distribution, but are not required for the edit/test loop. The original `pnpm tauri dev` workflow remains separate.
 
@@ -85,7 +85,7 @@ Requires Rust with the MSVC toolchain and Visual Studio C++ build tools.
 cargo run --release --manifest-path native/Cargo.toml
 ```
 
-Normal launches start in the tray with the orb hidden when **Startup → start in tray** is on (the default); turn it off to open the 760 × 600 glass panel dashboard (minimum 700 × 520) at launch. `-- --dashboard` always opens the dashboard. Closing the dashboard hides it and keeps Jen alive in the tray; **Quit Jen** is in the tray menu. Talk, the global activation shortcut (Ctrl+Shift+R by default, configurable in Settings) or a detected wake phrase condenses the orb into view; 1.6 seconds after the turn it evaporates and hides. The original beta activation, success and error cues are embedded as PCM copies of the original assets, with a Sounds toggle in Settings. `--no-wake` disables background detection; `--orb-preview --no-wake` shows an idle benchmark orb. Measure the resting
+By default Jen starts in the tray without opening the chat window. Turn on **Window → open chat on launch** to open the 760 × 600 glass panel dashboard (minimum 700 × 520) at launch. `-- --dashboard` always opens the dashboard. Closing the dashboard hides it and keeps Jen alive in the tray; **Quit Jen** is in the tray menu. Talk, the global activation shortcut (Ctrl+Shift+R by default, configurable in Settings) or a detected wake phrase condenses the orb into view; 1.6 seconds after the turn it evaporates and hides. The original beta activation, success and error cues are embedded as PCM copies of the original assets, with a Sounds toggle in Settings. `--no-wake` disables background detection; `--orb-preview --no-wake` shows an idle benchmark orb. Measure the resting
 shell with `powershell -File native/measure-idle.ps1 -Seconds 60`; the script
 launches its own preview and stops that process afterward.
 
@@ -156,8 +156,8 @@ verification is still required on the target machine.
 ### Test the window blur
 
 1. Close any running Jen instance.
-2. Run `pnpm dev:native` from the repository root, or
-   `cargo run --manifest-path native/Cargo.toml --features tooling`.
+2. Run `pnpm dev:native -- --dashboard` from the repository root, or
+   `cargo run --manifest-path native/Cargo.toml --features tooling -- --dashboard`.
 3. Put a colourful wallpaper or window behind the panel.
 4. Resize, maximize and restore the window; scroll Chat and Settings; switch
    between Chat and Settings.

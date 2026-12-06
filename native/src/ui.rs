@@ -2062,22 +2062,22 @@ fn appearance_controls(state: &State, panel: Panel) -> El {
         ],
     );
     let startup = section(
-        "Startup",
+        "Window",
         panel,
         vec![
             setting(
                 "launch",
                 toggle(
                     "start-in-tray",
-                    "start in tray",
-                    state.start_in_tray,
+                    "open chat on launch",
+                    !state.start_in_tray,
                     panel,
                     |state| state.start_in_tray = !state.start_in_tray,
                 ),
                 panel,
             ),
             text(
-                "Launch hidden; open the dashboard from the tray. Closing the window returns Jen to the tray.",
+                "Off starts Jen in the tray. Closing the chat returns Jen to the tray either way.",
             )
             .wrap()
             .font(mono(8.5, 400.0, 0.2))
@@ -2115,11 +2115,11 @@ fn appearance_controls(state: &State, panel: Panel) -> El {
     col()
         .w_full()
         .gap(18.0)
+        .child(startup)
         .child(section("Orb", panel, orb_rows))
         .child(section("Voice", panel, voice_rows))
         .child(section("Wake word", panel, wake_rows))
         .child(shortcuts)
-        .child(startup)
         .child(section("Preview", panel, preview_rows))
 }
 
@@ -2397,7 +2397,7 @@ mod tests {
     }
 
     #[test]
-    fn startup_tray_toggle_is_in_settings() -> Result<(), &'static str> {
+    fn open_chat_toggle_is_in_settings() -> Result<(), &'static str> {
         let mut rt = rune::Runtime::new(
             State::default(),
             view,
@@ -2409,7 +2409,7 @@ mod tests {
         rt.frame(0.0);
         let (x, y) = rt
             .find("start-in-tray")
-            .ok_or("Start in tray toggle must exist")?;
+            .ok_or("Open chat on launch toggle must exist")?;
         rt.pointer_down(x, y);
         rt.pointer_up(x, y);
         rt.frame(0.0);
