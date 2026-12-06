@@ -490,18 +490,32 @@ impl State {
                 // The model warmup runs under id 0 and reports "thinking" while it loads.
                 // That is background preparation, not a user turn: keep the orb at rest.
                 let startup = event.id == 0 && self.active_request.is_none();
-                self.orb.phase = if startup {
-                    GlyphState::Idle
+                let idle = matches!(event.phase.as_str(), "" | "idle");
+                let next_followup = idle
+                    && self.active_request.is_some()
+                    && self.last_turn_voice
+                    && self.followup_enabled
+                    && self.followup_depth < Self::MAX_FOLLOWUPS;
+                if next_followup {
+                    // The backend says "ready" just before `done` schedules the
+                    // follow-up. Hold listening here so there is no idle flash
+                    // between TTS ending and the microphone reopening.
+                    self.orb.phase = GlyphState::Listening;
+                    self.detail = "Listening for a follow-up…".into();
                 } else {
-                    match event.phase.as_str() {
-                        "listening" => GlyphState::Listening,
-                        "thinking" => GlyphState::Thinking,
-                        "speaking" => GlyphState::Speaking,
-                        "error" => GlyphState::Error,
-                        _ => GlyphState::Idle,
-                    }
-                };
-                self.detail = event.text;
+                    self.orb.phase = if startup {
+                        GlyphState::Idle
+                    } else {
+                        match event.phase.as_str() {
+                            "listening" => GlyphState::Listening,
+                            "thinking" => GlyphState::Thinking,
+                            "speaking" => GlyphState::Speaking,
+                            "error" => GlyphState::Error,
+                            _ => GlyphState::Idle,
+                        }
+                    };
+                    self.detail = event.text;
+                }
             }
             "notice" => {
                 self.detail = event.text.clone();
@@ -534,6 +548,8 @@ impl State {
                 self.active_followup = false;
                 self.cue(if event.ok { Cue::Success } else { Cue::Error });
                 if event.ok && voice_turn && self.followup_enabled && depth < Self::MAX_FOLLOWUPS {
+                    self.orb.phase = GlyphState::Listening;
+                    self.detail = "Listening for a follow-up…".into();
                     self.schedule_followup(depth + 1);
                 } else {
                     self.followup_depth = 0;
@@ -2363,6 +2379,31 @@ mod tests {
             .map_err(|_| "warmup event")?,
         );
         assert!(rt.state.setup.is_none());
+        Ok(())
+    }
+
+    #[test]
+    fn idle_after_voice_holds_listening_for_followup() -> Result<(), serde_json::Error> {
+        let mut state = State {
+            active_request: Some(7),
+            last_turn_voice: true,
+            followup_enabled: true,
+            ..State::default()
+        };
+        state.receive(serde_json::from_str(
+            r#"{"version":1,"id":7,"type":"state","phase":"idle","text":"Ready"}"#,
+        )?);
+        assert_eq!(state.orb.phase, GlyphState::Listening);
+        let mut no_followup = State {
+            active_request: Some(8),
+            last_turn_voice: true,
+            followup_enabled: false,
+            ..State::default()
+        };
+        no_followup.receive(serde_json::from_str(
+            r#"{"version":1,"id":8,"type":"state","phase":"idle","text":"Ready"}"#,
+        )?);
+        assert_eq!(no_followup.orb.phase, GlyphState::Idle);
         Ok(())
     }
 

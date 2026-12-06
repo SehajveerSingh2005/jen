@@ -122,6 +122,40 @@ def test_definition_answers_directly_even_with_poisoned_history(mem):
     )
 
 
+def test_weather_followup_reuses_the_lookup_and_changes_location(mem, monkeypatch):
+    from native.backend import capabilities
+    calls = []
+    def lookup(_ctx, name, arguments, **_kwargs):
+        calls.append((name, arguments))
+        return capabilities.ToolResult(True, f"Sunny in {arguments.get('location')}")
+    monkeypatch.setattr(capabilities, "execute", lookup)
+    assistant = Assistant(mem, lambda: pytest.fail("weather should not load the model"),
+        lambda *_: None)
+    assert assistant.process("how's the weather in chd?")[0]
+    assert assistant.process("and in Delhi?")[0]
+    assert calls == [
+        ("weather", {"location": "chd"}),
+        ("weather", {"location": "Delhi"}),
+    ]
+
+
+def test_a_non_followup_turn_clears_the_lookup_context(mem, monkeypatch):
+    from native.backend import capabilities
+    calls = []
+    monkeypatch.setattr(
+        capabilities, "execute",
+        lambda _ctx, name, arguments, **_kwargs: calls.append((name, arguments))
+        or capabilities.ToolResult(True, "ok"),
+    )
+    assistant = Assistant(mem, lambda: pytest.fail("no model needed"),
+        lambda *_: None)
+    assistant.process("weather in Paris?")
+    assert assistant.last_lookup == ("weather", {"location": "Paris"})
+    assistant.process("what time is it?")
+    assert assistant.last_lookup is None
+    assert calls == [("weather", {"location": "Paris"}), ("local_time", {})]
+
+
 def test_live_question_uses_jen_owned_lookup_then_synthesizes(mem, monkeypatch):
     from native.backend import capabilities
     lookups = []

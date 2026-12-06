@@ -7,6 +7,10 @@ import json
 import os
 import sys
 import re
+try:
+    from .assets import asset_root
+except ImportError:
+    from assets import asset_root
 
 _voice = None
 
@@ -21,7 +25,6 @@ def local_voice():
     if _voice is not None:
         return _voice
     from kokoro_onnx import Kokoro
-    from assets import asset_root
     root = Path(
         os.environ.get(
             "JEN_KOKORO_DIR",

@@ -123,9 +123,10 @@ impl InkMotion {
             return 0.0;
         }
         // The whole fluid is advected, not just highlighted: listening and
-        // speaking displace the sample field along a travelling radial wave,
-        // and thinking swirls the body through a rotating vortex. There is no
-        // separate additive "ripple" layer on top of a static field.
+        // speaking displace the sample field along a travelling radial wave.
+        // Thinking is a slow contraction and release towards the centre, not a
+        // body rotation — rotating the whole field read as an abrupt spin when
+        // the state changed. There is no additive "ripple" layer on top.
         let dir = if radius > 1e-4 {
             (x / radius, y / radius)
         } else {
@@ -135,16 +136,16 @@ impl InkMotion {
         let outward = (radius * 18.0 - self.time * 6.5).sin();
         let ripple = w[1] * inward * (0.025 + self.level * 0.22)
             + w[3] * outward * (0.025 + self.level * 0.24);
-        let swirl = w[2] * ((radius * 4.5 - self.time * 1.8).sin() * 0.10 + self.time * 0.015);
-        let breathe =
-            w[2] * (self.time * 1.7).sin() * 0.018 + w[4] * (self.time * 1.5).sin() * 0.012;
-        let (sin, cos) = swirl.sin_cos();
-        let rotated_x = x * cos - y * sin;
-        let rotated_y = x * sin + y * cos;
-        let x = rotated_x + dir.0 * ripple;
-        let y = rotated_y + dir.1 * ripple;
-        let x = x * (1.0 + breathe) + (t * 0.9).sin() * 0.12;
-        let y = y * (1.0 + breathe) + (t * 0.73 + 0.5).cos() * 0.12;
+        // A small, slow breathing of the thinking field plus a centre-weighted
+        // shimmer. No angular motion means state changes never look like the
+        // orb is being spun by a handle.
+        let pulse = w[2] * (0.024 + 0.012 * (self.time * 1.6).sin());
+        let focus = w[2] * (1.0 - radius).powi(2) * (self.time * 2.4).sin() * 0.012;
+        let breathe = w[4] * (self.time * 1.5).sin() * 0.012;
+        let x = x * (1.0 + pulse + focus + breathe) + dir.0 * ripple;
+        let y = y * (1.0 + pulse + focus + breathe) + dir.1 * ripple;
+        let x = x + (t * 0.9).sin() * 0.12;
+        let y = y + (t * 0.73 + 0.5).cos() * 0.12;
         let warp = 2.2;
         let qx = noise(x * 1.6 + 3.7, y * 1.6 - 1.2, t * 0.3);
         let qy = noise(x * 1.6 - 8.1, y * 1.6 + 6.4, t * 0.3 + 8.0);

@@ -26,6 +26,10 @@ native/.venv/Scripts/python.exe native/backend/capabilities.py
    tool calls in order (type + Enter, open + search, resume + volume). A model
    that claims an action without calling a tool gets one forced retry, then
    fails honestly.
+5. **Follow-ups** reuse the immediately preceding lookup/tool context. After a
+   weather answer, "and in Delhi?" runs the weather tool again for Delhi, and
+   the earlier turn is included in the synthesis context. Other follow-ups use
+   the recent conversation history.
 
 ## Ready commands
 
@@ -49,6 +53,7 @@ native/.venv/Scripts/python.exe native/backend/capabilities.py
 | Weather | "what's the weather", "weather in Paris" | `weather` |
 | Live lookup | "price of bitcoin", "who won the match", "latest AI news" | `web_search` |
 | Memory | "remember that I prefer dark mode", "what's my name?" | `remember_fact` + context |
+| Follow-up | "and in Delhi?" after a weather answer | reuses `weather` + prior context |
 
 > "Ready" means the capability is registered, has a schema, and passes dry-run
 > and routing tests. A live pass covered app launch, focus/minimize/maximize/
@@ -94,23 +99,24 @@ Online speech remains a separate, explicit opt-in.
 
 ## Not in native v1
 
-- Follow-up listening without the wake word, and barge-in.
+- Follow-up listening is implemented (up to two chained turns); arbitrary stateful task tracking beyond the last live lookup and recent conversation history is not.
 - Screen understanding or reading another app's contents.
 - Account integrations (calendar, mail, messaging).
 - Cloud models and cloud speech as the default.
 - Voice barge-in during TTS. Ctrl+Shift+R can interrupt, but the wake phrase
   during a reply is not wired yet; it needs a cancellable backend/TTS path.
 - Autonomous workflows beyond three bounded tool calls.
-- An installer and a persisted sensitive-command toggle; power is currently an environment flag.
+- Code signing and a persisted sensitive-command toggle; power is currently an environment flag.
 
 ## Conversation and wake controls
 
-- **End silence** (default 2.8 s, Appearance): how long the recorder waits after
-  speech before finalizing. Increase it for a deliberate, pause-heavy speaker.
-- **Follow-up** (Appearance): after a voice reply, listen for a follow-up
+- **End silence** (default 2.8 s, Settings → Voice): how long the recorder waits
+  after speech before finalizing. Increase it for a deliberate, pause-heavy speaker.
+- **Follow-up** (Settings → Voice): after a voice reply, listen for a follow-up
   without the wake word. The wait is 4–15 seconds; at most two follow-ups chain.
-  A timeout ends quietly and rearms Hey Jen.
-- **Wake tuning** (Appearance): sensitivity presets plus editable peak
+  A timeout ends quietly and rearms Hey Jen. Elliptical weather follow-ups reuse
+  the previous place until a new one is supplied.
+- **Wake tuning** (Settings → Wake word): sensitivity presets plus editable peak
   threshold, support threshold and support-frame count. The persistent wake
   worker applies changed thresholds on the next resume.
 - **Compound actions**: up to three tool calls in order. A failed tool stops the
@@ -131,7 +137,7 @@ next latency target.
 
 Speech mode, speak replies, wake enable/sensitivity/thresholds, end-of-speech
 silence, follow-up enable/wait, sounds, animation, the global shortcut,
-the **start in tray** option and all appearance controls are saved to
+the **open chat on launch** option and all appearance controls are saved to
 `%LOCALAPPDATA%/Jen/native/settings.json` (`JEN_SETTINGS_PATH` overrides the
 path). `--no-wake` and `--still` are session-only overrides and
 do not rewrite the saved preference.

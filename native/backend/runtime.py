@@ -9,7 +9,10 @@ import threading
 import httpx
 
 from client import LLMClient, LLMError
-from assets import asset_root, legacy_root
+try:
+    from .assets import asset_root, legacy_root
+except ImportError:
+    from assets import asset_root, legacy_root
 
 
 class LocalModel:

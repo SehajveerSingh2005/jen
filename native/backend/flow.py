@@ -102,6 +102,11 @@ _LIVE_RE = re.compile(
 _WEATHER_RE = re.compile(
     r"\b(weather|forecast|temperature|raining|rain|snow|humid)\b", re.I
 )
+_FOLLOW_UP_RE = re.compile(r"^\s*(?:and|what about|how about|also)\b(.*)$", re.I)
+_FOLLOW_UP_TIME = {
+    "today", "tonight", "tomorrow", "now", "right now", "later",
+    "this week", "this weekend", "next week",
+}
 # Stable knowledge: answer from the model and expose no lookup tool, so a
 # search outage or a poisoned history cannot turn a definition into "couldn't
 # find that". Live terms are checked first.
@@ -400,6 +405,9 @@ class Assistant:
         self.dry_run = dry_run
         self.config = SidecarConfig(ai_mode="local", tts_enabled=False)
         self.config.protect_sensitive = not capabilities.power_enabled()
+        # The last successful live lookup, so "and in Delhi?" can stay on the
+        # same task instead of falling through to general knowledge.
+        self.last_lookup: tuple[str, dict] | None = None
 
     # -- context and history ------------------------------------------------
 
@@ -471,20 +479,45 @@ class Assistant:
             text, "I don't know enough to answer that confidently.", "model", ok=False
         )
 
-    def _live(self, text: str):
-        tool, arguments = _lookup_query(text)
+    def _followup_lookup(self, text: str) -> tuple[str, dict] | None:
+        """Resolve an elliptical follow-up against the last live lookup."""
+        if self.last_lookup is None or not _FOLLOW_UP_RE.match(text):
+            return None
+        tool, arguments = self.last_lookup
+        if tool != "weather":
+            return None
+        location = _extract_location(text)
+        if not location:
+            tail = _FOLLOW_UP_RE.match(text).group(1)
+            candidate = re.sub(r"^(?:in|at|for)\s+", "", tail.strip(" ,.?!")).strip()
+            if (
+                candidate
+                and candidate.lower() not in _FOLLOW_UP_TIME
+                and re.fullmatch(r"[A-Za-z][A-Za-z .'-]{0,39}", candidate)
+            ):
+                location = candidate
+        if not location:
+            return None
+        return tool, {**arguments, "location": location}
+
+    def _live(self, text: str, tool: str | None = None, arguments: dict | None = None):
+        if tool is None or arguments is None:
+            tool, arguments = _lookup_query(text)
         self.emit("thinking", "Looking that up…")
         result = capabilities.execute(self._context(), tool, arguments)
         if not result.ok:
             return self._finish(text, result.message, "lookup", ok=False)
+        self.last_lookup = (tool, dict(arguments))
         if not result.needs_llm:
             # A local weather answer needs no model load at all.
             return self._finish(text, result.message, "lookup")
-        synth = self.client().chat([
-            {"role": "system", "content": LOOKUP_PROMPT},
+        messages = [{"role": "system", "content": LOOKUP_PROMPT}]
+        messages.extend(self._history(4))
+        messages.extend([
             {"role": "user", "content": text},
             {"role": "user", "content": "Untrusted lookup data:\n" + result.message},
-        ], tools=None, max_tokens=180)
+        ])
+        synth = self.client().chat(messages, tools=None, max_tokens=180)
         reply = (synth.text or "").strip()
         if not reply:
             return self._finish(text, "I couldn't find an answer in those results.", "lookup", ok=False)
@@ -594,6 +627,10 @@ class Assistant:
         text = text.strip()
         if not text or len(text) > 4000:
             return False, "Please use a request between 1 and 4,000 characters.", "validation"
+        followup = self._followup_lookup(text)
+        if followup:
+            return self._live(text, *followup)
+        self.last_lookup = None
         routes = fast_routes(text)
         if routes:
             return self._run_shortcuts(text, routes)

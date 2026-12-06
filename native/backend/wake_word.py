@@ -13,6 +13,10 @@ import re
 import sys
 import threading
 import time
+try:
+    from .assets import asset_root, wake_model
+except ImportError:
+    from assets import asset_root, wake_model
 
 PRESETS = {
     "balanced": (0.50, 0.30, 2),
@@ -53,7 +57,6 @@ def strip_wake(text):
 
 def detector():
     from openwakeword.model import Model
-    from assets import asset_root, wake_model
     head = wake_model()
     features = asset_root() / "models/wake"
     if head is None or not all((features / f).is_file() for f in ("melspectrogram.onnx", "embedding_model.onnx")):

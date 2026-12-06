@@ -3,6 +3,10 @@ from pathlib import Path
 import argparse
 import json
 import os
+try:
+    from .assets import asset_root
+except ImportError:
+    from assets import asset_root
 
 # SpeechRecognition's 0.8 s default ends a phrase at the first thinking pause,
 # which cuts the end off sentences such as "the meaning of a … dicot". Keep
@@ -93,7 +97,6 @@ def normalized_pcm(audio):
 
 def local_model():
     from faster_whisper import WhisperModel
-    from assets import asset_root
     path = Path(
         os.environ.get(
             "JEN_WHISPER_MODEL",

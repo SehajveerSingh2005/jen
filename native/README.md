@@ -28,7 +28,7 @@ Exact app-launch, brightness, time, media, volume and common keyboard requests s
 
 Current capabilities: known app launch, browser search, named-song playback on YouTube (default browser, autoplay), media transport, volume, brightness, window control, screenshots, clipboard, keyboard shortcuts, dictation, key presses, local time, weather (including a named city), live web lookup, and explicit fact memory. “Resume music” maps to media resume; “play music” with no named song toggles current media; “play God's Plan by Drake” resolves the first YouTube result and opens it directly. Spotify and Apple Music integration are later work. Power commands are opt-in with `JEN_ALLOW_POWER=1` until a settings toggle exists. The full command list, examples and status live in [`CAPABILITIES.md`](CAPABILITIES.md); the source of truth is `native/backend/capabilities.py`. YouTube autoplay follows the default browser's media-autoplay policy; the correct video opens even if the browser starts it paused. Window control matches the best title, so multiple windows of the same app can be ambiguous; exact window/tab selection is a later refinement.
 
-**End of speech** is configurable in Settings (`End silence`, default 2.8 s). **Follow-up** can keep listening for a configurable 4–15 second window after a voice reply, without requiring the wake word; it chains at most two follow-ups and ends quietly on a timeout. **Compound actions** can call up to three tools in order, such as “type this and press enter”, “open Chrome and search this”, or “resume music and turn the volume up”. Voice barge-in during TTS is designed but not implemented yet; it needs a cancellable backend/TTS path that keeps the model loaded. Ctrl+Shift+R (the default, changeable in Settings) activates voice input globally; tray actions open the dashboard, start Talk, stop work or quit.
+**End of speech** is configurable in Settings (`End silence`, default 2.8 s). **Follow-up** can keep listening for a configurable 4–15 second window after a voice reply, without requiring the wake word; it chains at most two follow-ups and ends quietly on a timeout. The prior turn stays in context, including elliptical live follow-ups such as weather in Chandigarh → “and in Delhi?”. **Compound actions** can call up to three tools in order, such as “type this and press enter”, “open Chrome and search this”, or “resume music and turn the volume up”. Voice barge-in during TTS is designed but not implemented yet; it needs a cancellable backend/TTS path that keeps the model loaded. Ctrl+Shift+R (the default, changeable in Settings) activates voice input globally; tray actions open the dashboard, start Talk, stop work or quit.
 
 The model process starts with the app and preloads the local model in the background, so the first real request does not pay the cold load. It prefers the installed Vulkan runtime (`%LOCALAPPDATA%/Jen/native/llama-vulkan`, or the Tauri beta's `%APPDATA%/com.sehaj.jen/llama-vulkan`) and offloads the model to the GPU; if that fails to start it falls back to the CPU runtime. Set `JEN_GPU_LAYERS=0` to force CPU, or override `JEN_LLAMA_SERVER` / `JEN_GPU_LAYERS` explicitly. Startup also primes the model's KV cache with the action prompt/tool schemas and prewarms the local Kokoro voice and Whisper worker. After a request the model follows the existing two-minute idle release. Missing assets are downloaded automatically on first launch with SHA-256 verification and resumable partial files; existing Tauri Qwen/Vulkan files are reused. Override paths with `JEN_MODEL` / `JEN_LLAMA_SERVER` or `JEN_ASSET_DIR`. Loopback HTTP bypasses proxy environment settings and uses a per-process API key. Rust owns the backend process in a Windows kill-on-close job.
 
@@ -124,8 +124,8 @@ thin accent cursor and two prompts, then a transcript. Motion off settles on
 `hey.`. The composer is one pill with
 the talk glyph, field and arrow send, plus clear chips for **Wake word**,
 **Spoken replies** and **Speech Local/Online**. Settings is two-pane: a 140 px
-liquid-orb preview with the phase list on the left, and scrollable Orb / Voice /
-Wake / Shortcuts / Startup / Preview sections on the right. No cards or shared rail.
+liquid-orb preview with the phase list on the left, and scrollable Window / Orb /
+Voice / Wake / Shortcuts / Preview sections on the right. No cards or shared rail.
 
 The panel is flat smoked glass with a static dot lattice, the logo, the talk
 glyph and the orb's own matrix carrying the glyph language. There are no
@@ -182,7 +182,7 @@ The matrix is one native vector drawing surface, without a WebView or text glyph
   overlay window hides.
 - Resting: slow organic drift at 12 fps, tinted by the chosen palette (Graphite by default).
 - Listening: the same palette/Graphite color, with sustained inward radial waves and voice-level deformation of the whole fluid.
-- Thinking: vivid violet accent and a rotating vortex/radial wave through the fluid.
+- Thinking: vivid cyan accent with a slow inward breath and centre shimmer; the fluid does not rotate as a whole.
 - Speaking: vivid mint accent with sustained outward radial waves driven by playback level.
 - Attention: vivid coral, slower heartbeat/pulse.
 

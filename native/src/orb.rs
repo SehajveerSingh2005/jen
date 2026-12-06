@@ -284,7 +284,7 @@ impl Orb {
             };
         }
         self.time += f64::from(dt * self.appearance.speed);
-        let blend = 1.0 - (-dt / 0.13).exp();
+        let blend = 1.0 - (-dt / 0.22).exp();
         for (i, weight) in self.weights.iter_mut().enumerate() {
             let target = f32::from(i == self.phase as usize);
             *weight += (target - *weight) * blend;
