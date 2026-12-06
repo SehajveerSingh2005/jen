@@ -506,6 +506,7 @@ class Assistant:
         self.emit("thinking", "Looking that up…")
         result = capabilities.execute(self._context(), tool, arguments)
         if not result.ok:
+            self.last_lookup = None
             return self._finish(text, result.message, "lookup", ok=False)
         self.last_lookup = (tool, dict(arguments))
         if not result.needs_llm:
