@@ -398,13 +398,16 @@ impl Session {
             }
             command
         } else {
-            let backend = configured.unwrap_or_else(|| {
-                if wake {
-                    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("backend/wake_word.py")
-                } else {
+            let backend = if wake {
+                // JEN_BACKEND points at the development assistant entrypoint;
+                // wake stays on its dedicated worker unless a packaged exe was
+                // selected above.
+                PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("backend/wake_word.py")
+            } else {
+                configured.unwrap_or_else(|| {
                     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("backend/main.py")
-                }
-            });
+                })
+            };
             if !backend.is_file() {
                 return Err(io::Error::other(
                     "Backend missing; set JEN_BACKEND to native/backend/main.py",
