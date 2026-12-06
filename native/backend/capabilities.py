@@ -334,9 +334,21 @@ def _web_search(ctx: ExecutorContext, query: str = "") -> ToolResult:
     )
 
 
+_PLACE_ALIASES = {
+    "chd": "Chandigarh",
+    "nyc": "New York",
+    "sf": "San Francisco",
+    "la": "Los Angeles",
+    "dc": "Washington",
+    "uk": "United Kingdom",
+    "uae": "United Arab Emirates",
+}
+
+
 def _geocode(location: str) -> dict:
     import httpx
 
+    location = _PLACE_ALIASES.get(location.strip().lower(), location)
     response = httpx.get(
         "https://geocoding-api.open-meteo.com/v1/search",
         params={"name": location, "count": 1, "language": "en", "format": "json"},
