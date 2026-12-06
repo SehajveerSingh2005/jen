@@ -1,9 +1,8 @@
 name: 'publish'
 
 on:
-  push:
-    tags:
-      - 'v*'
+  # The Tauri beta is retained for reference only. The native release workflow
+  # owns new versions; this old publisher is manual until it is retired.
   workflow_dispatch:
 
 env:
