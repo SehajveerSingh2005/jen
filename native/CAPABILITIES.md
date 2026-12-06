@@ -99,7 +99,7 @@ Online speech remains a separate, explicit opt-in.
 
 ## Not in native v1
 
-- Follow-up listening is implemented (up to two chained turns); arbitrary stateful task tracking beyond the last live lookup and recent conversation history is not.
+- Arbitrary stateful task tracking beyond the last live lookup and recent conversation history.
 - Screen understanding or reading another app's contents.
 - Account integrations (calendar, mail, messaging).
 - Cloud models and cloud speech as the default.
