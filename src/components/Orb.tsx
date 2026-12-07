@@ -167,6 +167,46 @@ function drawOrb(
     }
   }
 
+  // Reflective sheen: a soft specular patch and a lit upper-left edge. It is
+  // clipped to the sphere, so it reads as glass rather than an outer glow.
+  ctx.globalCompositeOperation = "screen"
+  const sheen = ctx.createRadialGradient(
+    cx - radius * 0.34,
+    cy - radius * 0.42,
+    radius * 0.03,
+    cx - radius * 0.34,
+    cy - radius * 0.42,
+    radius * 0.95
+  )
+  sheen.addColorStop(0, "rgba(255, 255, 255, 0.22)")
+  sheen.addColorStop(0.3, "rgba(220, 248, 255, 0.06)")
+  sheen.addColorStop(0.65, "rgba(190, 240, 255, 0.015)")
+  sheen.addColorStop(1, "rgba(255, 255, 255, 0)")
+  ctx.fillStyle = sheen
+  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2)
+  ctx.globalCompositeOperation = "source-over"
+
+  const shade = ctx.createLinearGradient(cx, cy + radius * 0.1, cx, cy + radius)
+  shade.addColorStop(0, "rgba(0, 0, 0, 0)")
+  shade.addColorStop(1, "rgba(0, 0, 0, 0.38)")
+  ctx.fillStyle = shade
+  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2)
+
+  const rim = ctx.createLinearGradient(
+    cx - radius,
+    cy - radius,
+    cx + radius * 0.4,
+    cy + radius * 0.6
+  )
+  rim.addColorStop(0, "rgba(255, 255, 255, 0.24)")
+  rim.addColorStop(0.42, "rgba(210, 245, 255, 0.06)")
+  rim.addColorStop(1, "rgba(255, 255, 255, 0)")
+  ctx.strokeStyle = rim
+  ctx.lineWidth = Math.max(1.2, radius * 0.009)
+  ctx.beginPath()
+  ctx.arc(cx, cy, radius - ctx.lineWidth * 0.6, Math.PI * 0.96, Math.PI * 1.62)
+  ctx.stroke()
+
   ctx.restore()
 }
 

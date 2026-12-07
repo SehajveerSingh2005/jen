@@ -40,91 +40,58 @@ const Github = ({ className }: { className?: string }) => (
   </svg>
 );
 
-function AppPanel({
-  state,
-  children,
-  className = "",
-}: {
-  state: string;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={`app-panel ${className}`}>
-      <AsciiField />
-      <div className="app-bar">
-        <div className="app-id">
-          <img src={`${import.meta.env.BASE_URL}logo.png`} alt="" className="app-logo" />
-          <span className="app-name">jen</span>
-          <span className="app-slash">/</span>
-          <span className="app-state">{state}</span>
-        </div>
-        <div className="app-bar-end">
-          <span className="app-settings">settings</span>
-          <span className="app-controls" aria-hidden="true">
-            <i className="app-min" />
-            <i className="app-max" />
-            <i className="app-close" />
-          </span>
-        </div>
-      </div>
-      {children}
-    </div>
-  );
-}
-
 const GITHUB_URL = "https://github.com/SehajveerSingh2005/jen";
 const RELEASES_URL = "https://github.com/SehajveerSingh2005/jen/releases/latest";
 
 // Define the scroll sections, their associated chat bubble, and orb state
 const SECTIONS = [
-  { 
-    id: 'hero', 
+  {
+    id: 'hero',
     bubble: null,
-    state: 'thinking' as AgentState, 
-    colors: ["#ffffff", "#67e8f9"] as [string, string] 
+    state: null,
+    colors: ["#f4f7f8", "#eceff3"] as [string, string]
   },
-  { 
-    id: 'wake', 
+  {
+    id: 'wake',
     bubble: null,
-    state: 'listening' as AgentState, 
-    colors: ["#e0f7ff", "#38bdf8"] as [string, string]
+    state: 'listening' as AgentState,
+    colors: ["#f4f7f8", "#eceff3"] as [string, string]
   },
-  { 
-    id: 'music', 
-    bubble: "play some Drake", 
-    state: 'listening' as AgentState, 
-    colors: ["#e0f7ff", "#38bdf8"] as [string, string]
+  {
+    id: 'music',
+    bubble: "play some Drake",
+    state: 'listening' as AgentState,
+    colors: ["#f4f7f8", "#eceff3"] as [string, string]
   },
-  { 
-    id: 'search', 
-    bubble: "search google for latest space news", 
-    state: 'thinking' as AgentState, 
-    colors: ["#f5f3ff", "#c4b5fd"] as [string, string]
+  {
+    id: 'search',
+    bubble: "search google for latest space news",
+    state: 'thinking' as AgentState,
+    colors: ["#eaf9ff", "#2dd4ff"] as [string, string]
   },
-  { 
-    id: 'apps', 
-    bubble: "open notepad", 
-    state: 'talking' as AgentState, 
-    colors: ["#ecfdf5", "#34d399"] as [string, string]
+  {
+    id: 'apps',
+    bubble: "open notepad",
+    state: 'talking' as AgentState,
+    colors: ["#ecfff9", "#5ef2c5"] as [string, string]
   },
   {
     id: 'performance',
     bubble: null,
-    state: 'thinking' as AgentState,
-    colors: ["#f8fbff", "#7dd3fc"] as [string, string]
+    state: null,
+    colors: ["#f4f7f8", "#eceff3"] as [string, string]
   },
   {
     id: 'roadmap',
     bubble: null,
-    state: 'thinking' as AgentState,
-    colors: ["#f8fbff", "#7dd3fc"] as [string, string]
+    state: null,
+    colors: ["#f4f7f8", "#eceff3"] as [string, string]
   },
   {
     id: 'download',
     bubble: null,
-    state: 'thinking' as AgentState,
-    colors: ["#f8fbff", "#7dd3fc"] as [string, string]
+    state: null,
+    colors: ["#f4f7f8", "#eceff3"] as [string, string]
   }
 ];
 
@@ -233,16 +200,10 @@ function Website() {
   
   const scrollDistance = windowHeight * 0.5;
   
-  // When width/height is 380, center is at 380/2 = 190.
-  // Container bottom is at 32px. Center from bottom = 190 + 32 = 222px.
-  // We want the orb center to be 45vh from the bottom in the Hero section.
-  const targetCenter = 0.45 * windowHeight;
-  const startY = -(targetCenter - 275);
-
-  // Animate width and height directly for perfect DOM layout. The dark
-  // Liquid Ink face needs a little more air than the old transparent shader on
-  // shorter windows, so the hero size follows the viewport height.
-  const heroOrbSize = Math.min(250, Math.max(200, windowHeight * 0.28));
+  // Keep the hero orb in the clear space between the composer line and the
+  // scroll cue, not pressed against either edge.
+  const heroOrbSize = Math.min(290, Math.max(230, windowHeight * 0.31));
+  const startY = 32 + heroOrbSize / 2 - windowHeight * 0.33;
   const scrolledOrbSize = windowWidth < 760 ? 84 : 108;
   const orbSize = useTransform(scrollY, [0, scrollDistance], [heroOrbSize, scrolledOrbSize]);
   const orbY = useTransform(scrollY, [0, scrollDistance], [startY, 0]);
@@ -401,16 +362,6 @@ function Website() {
               Voice control that feels <span className="text-black dark:text-white italic pr-1">native</span>.
             </motion.p>
 
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.75, ease: [0.16, 1, 0.3, 1] }}
-              className="hero-command"
-            >
-              <span className="hero-command-glyph" aria-hidden="true" />
-              <span>ask, open, play…</span>
-              <span className="hero-command-caret" aria-hidden="true" />
-            </motion.div>
           </motion.div>
           
           <motion.div 
@@ -427,11 +378,12 @@ function Website() {
         {/* 1.5. Wake Word & Keybind */}
         <motion.section
           id="wake"
-          className="section-shell px-6"
+          className="chapter px-6"
           onViewportEnter={() => setActiveIdx(1)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <div className="wake-grid max-w-6xl mx-auto">
+          <AsciiField />
+          <div className="chapter-inner wake-grid">
             <motion.div
               className="wake-story"
               initial={{ opacity: 0, y: 18 }}
@@ -439,14 +391,14 @@ function Website() {
               viewport={{ margin: "-20% 0px -20% 0px" }}
               transition={{ duration: 0.65 }}
             >
-              <p className="section-rail">jen / wake</p>
-              <h2 className="section-title text-left">Say hey.</h2>
-              <p className="section-sub text-left mx-0">
+              <p className="chapter-rail">jen / wake</p>
+              <h2 className="chapter-title chapter-title-left">Say hey.</h2>
+              <p className="chapter-sub chapter-sub-left">
                 Jen listens for one phrase, locally, and opens the composer when you say it. Prefer keys? The shortcut reaches it from any app.
               </p>
               <div className="mt-7 flex flex-wrap gap-2">
-                <span className="section-chip"><i /> Wake word on</span>
-                <span className="section-chip">Ctrl + Shift + R</span>
+                <span className="chapter-chip"><i /> Wake word on</span>
+                <span className="chapter-chip">Ctrl + Shift + R</span>
               </div>
             </motion.div>
 
@@ -457,26 +409,23 @@ function Website() {
               viewport={{ margin: "-15% 0px -15% 0px" }}
               transition={{ duration: 0.75, delay: 0.08 }}
             >
-              <AppPanel state="ready" className="app-panel-wake">
-                <div className="app-idle">
-                  <p className="app-hey">hey.</p>
-                  <p className="app-sub">I&apos;m Jen. Ask, open, play, or say &ldquo;Hey Jen&rdquo;.</p>
-                  <div className="app-suggestions">
-                    <span className="app-suggestion">Open Notepad</span>
-                    <span className="app-suggestion">Weather in Tokyo</span>
-                  </div>
-                  <div className="app-composer app-composer-idle">
-                    <span className="app-talk"><span className="app-talk-glyph" aria-hidden="true" /> talk</span>
-                    <span className="app-placeholder">ask, open, play…</span>
-                    <span className="app-send" aria-hidden="true">→</span>
-                  </div>
-                  <div className="app-dock">
-                    <span>Wake word <b>On</b></span>
-                    <span>Spoken replies <b>On</b></span>
-                    <span>Speech <b>Local</b></span>
-                  </div>
+              <div className="wake-dock">
+                <p className="app-rail">ready</p>
+                <div className="app-suggestions">
+                  <span className="app-suggestion">Open Notepad</span>
+                  <span className="app-suggestion">Weather in Tokyo</span>
                 </div>
-              </AppPanel>
+                <div className="app-composer">
+                  <span className="app-talk"><span className="app-talk-glyph" aria-hidden="true" /> talk</span>
+                  <span className="app-placeholder">ask, open, play…</span>
+                  <span className="app-send" aria-hidden="true">→</span>
+                </div>
+                <div className="app-dock">
+                  <span>Wake word <b>On</b></span>
+                  <span>Spoken replies <b>On</b></span>
+                  <span>Speech <b>Local</b></span>
+                </div>
+              </div>
             </motion.div>
           </div>
         </motion.section>
@@ -686,11 +635,12 @@ function Website() {
         {/* 5. Performance Section */}
         <motion.section
           id="performance"
-          className="section-shell px-6"
+          className="chapter px-6"
           onViewportEnter={() => setActiveIdx(5)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <div className="max-w-5xl mx-auto">
+          <AsciiField />
+          <div className="chapter-inner">
             <motion.div
               className="text-center"
               initial={{ opacity: 0, y: 16 }}
@@ -698,26 +648,20 @@ function Website() {
               viewport={{ margin: "-20% 0px -20% 0px" }}
               transition={{ duration: 0.6 }}
             >
-              <p className="section-rail">jen / fast path</p>
-              <h2 className="section-title">Fast, quietly.</h2>
-              <p className="section-sub">
+              <p className="chapter-rail">jen / fast path</p>
+              <h2 className="chapter-title">Fast, quietly.</h2>
+              <p className="chapter-sub">
                 The shell stays out of the way. Everyday commands resolve before a model is involved, and the local model is ready when you need it.
               </p>
             </motion.div>
 
             <motion.div
-              className="app-console mt-12"
+              className="chapter-stage"
               initial={{ opacity: 0, y: 22 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ margin: "-15% 0px -15% 0px" }}
               transition={{ duration: 0.7, delay: 0.05 }}
             >
-              <AsciiField />
-              <div className="app-console-head">
-                <span className="app-rail">jen / fast path</span>
-                <span className="app-live"><i /> local</span>
-              </div>
-
               <div className="app-telemetry">
                 <span><b>0</b> model calls</span>
                 <span><b>23 MB</b> native shell</span>
@@ -725,7 +669,7 @@ function Website() {
                 <span><b>Vulkan</b> GPU first · CPU fallback</span>
               </div>
 
-              <div className="app-command">
+              <div className="app-command app-command-large">
                 <span className="app-sender">you</span>
                 <p>open notepad</p>
                 <span className="app-done"><Check className="w-3.5 h-3.5" /> done</span>
@@ -745,11 +689,12 @@ function Website() {
         {/* 6. Roadmap Section */}
         <motion.section
           id="roadmap"
-          className="section-shell px-6 bg-[#f7f7f9] dark:bg-[#0b0b0d]"
+          className="chapter px-6"
           onViewportEnter={() => setActiveIdx(6)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <div className="max-w-6xl mx-auto">
+          <AsciiField />
+          <div className="chapter-inner">
             <motion.div
               className="text-center"
               initial={{ opacity: 0, y: 16 }}
@@ -757,68 +702,64 @@ function Website() {
               viewport={{ margin: "-20% 0px -20% 0px" }}
               transition={{ duration: 0.6 }}
             >
-              <p className="section-rail">jen / next</p>
-              <h2 className="section-title">The next conversations.</h2>
-              <p className="section-sub">
+              <p className="chapter-rail">jen / next</p>
+              <h2 className="chapter-title">The next conversations.</h2>
+              <p className="chapter-sub">
                 A few directions we are building toward — less setup, more flow.
               </p>
             </motion.div>
 
             <motion.div
-              className="mt-12"
+              className="next-grid"
               initial={{ opacity: 0, y: 22 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ margin: "-15% 0px -15% 0px" }}
               transition={{ duration: 0.7, delay: 0.05 }}
             >
-              <AppPanel state="next" className="app-panel-chat">
-                <div className="app-chat-grid">
-                  <div className="app-thread">
-                    <div className="app-thread-inner">
-                    <div className="app-message app-message-user">
-                      <p>remind me to call mom at six</p>
-                    </div>
-                    <div className="app-message app-message-jen">
-                      <span>jen</span>
-                      <p>noted. want it every Tuesday?</p>
-                    </div>
-                    <div className="app-message app-message-user">
-                      <p>yes, and play something quiet</p>
-                    </div>
-                    <div className="app-message app-message-jen">
-                      <span>jen</span>
-                      <p>done. starting your evening playlist.</p>
-                    </div>
-                    <div className="app-composer app-composer-chat">
-                      <span className="app-talk"><span className="app-talk-glyph" aria-hidden="true" /> talk</span>
-                      <span className="app-placeholder">ask, open, play…</span>
-                      <span className="app-send" aria-hidden="true">→</span>
-                    </div>
+              <div className="next-thread app-thread">
+                <div className="app-thread-inner">
+                  <div className="app-message app-message-user">
+                    <p>remind me to call mom at six</p>
+                  </div>
+                  <div className="app-message app-message-jen">
+                    <span>jen</span>
+                    <p>noted. want it every Tuesday?</p>
+                  </div>
+                  <div className="app-message app-message-user">
+                    <p>yes, and play something quiet</p>
+                  </div>
+                  <div className="app-message app-message-jen">
+                    <span>jen</span>
+                    <p>done. starting your evening playlist.</p>
+                  </div>
+                  <div className="app-composer app-composer-chat">
+                    <span className="app-talk"><span className="app-talk-glyph" aria-hidden="true" /> talk</span>
+                    <span className="app-placeholder">ask, open, play…</span>
+                    <span className="app-send" aria-hidden="true">→</span>
+                  </div>
+                </div>
+              </div>
+
+              <aside className="next-horizon app-horizon">
+                <div className="app-horizon-head">
+                  <p className="app-rail">on the horizon</p>
+                  <span className="app-explore">in exploration</span>
+                </div>
+                {[
+                  ["Memory that keeps up", "Follow-ups without repeating yourself."],
+                  ["Conversation that flows", "Interrupt, correct, keep talking."],
+                  ["Every app, one voice", "Music, notes, files, and more."],
+                  ["Private by default", "Local first; cloud only when asked."],
+                ].map(([title, body], index) => (
+                  <div className="app-horizon-item" key={title}>
+                    <span className="app-horizon-index">{String(index + 1).padStart(2, "0")}</span>
+                    <div>
+                      <p>{title}</p>
+                      <span>{body}</span>
                     </div>
                   </div>
-
-                  <aside className="app-horizon">
-                    <div className="app-horizon-head">
-                      <p className="app-rail">on the horizon</p>
-                      <span className="app-explore">in exploration</span>
-                    </div>
-                    {[
-                      ["Memory that keeps up", "Follow-ups without repeating yourself."],
-                      ["Conversation that flows", "Interrupt, correct, keep talking."],
-                      ["Every app, one voice", "Music, notes, files, and more."],
-                      ["Private by default", "Local first; cloud only when asked."],
-                    ].map(([title, body], index) => (
-                      <div className="app-horizon-item" key={title}>
-                        <span className="app-horizon-index">{String(index + 1).padStart(2, "0")}</span>
-                        <div>
-                          <p>{title}</p>
-                          <span>{body}</span>
-                        </div>
-                      </div>
-                    ))}
-                  </aside>
-                </div>
-              </AppPanel>
+                ))}
+              </aside>
             </motion.div>
           </div>
         </motion.section>
@@ -826,21 +767,21 @@ function Website() {
         {/* 7. Download footer */}
         <motion.section
           id="download"
-          className="section-shell px-6"
+          className="chapter chapter-closing px-6"
           onViewportEnter={() => setActiveIdx(7)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
+          <AsciiField />
           <motion.div
-            className="app-closing"
+            className="chapter-inner text-center"
             initial={{ opacity: 0, y: 20 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ margin: "-20% 0px -20% 0px" }}
             transition={{ duration: 0.7 }}
           >
-            <AsciiField />
-            <p className="app-rail">jen / ready</p>
-            <h2 className="section-title app-closing-title">Take Jen home.</h2>
-            <p className="section-sub app-closing-sub">
+            <p className="chapter-rail">jen / ready</p>
+            <h2 className="chapter-title">Take Jen home.</h2>
+            <p className="chapter-sub">
               Install the shell once. Models and speech components arrive the first time they are needed.
             </p>
             <div className="app-closing-actions">
