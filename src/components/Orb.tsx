@@ -56,44 +56,29 @@ export function Orb({
     const context = canvas.getContext("2d")
     if (!context) return
 
-    let width = 0
-    let height = 0
-    let dpr = 1
+    // Draw at one fixed backing resolution and let CSS scale it. Resizing the
+    // backing store with the scroll animation clears the canvas every frame,
+    // which read as a flicker while the hero orb shrank.
+    const base = 420
+    const dpr = Math.min(2, window.devicePixelRatio || 1)
+    canvas.width = Math.floor(base * dpr)
+    canvas.height = Math.floor(base * dpr)
+    context.setTransform(dpr, 0, 0, dpr, 0, 0)
+
     let frame = 0
     const started = performance.now()
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches
 
-    const resize = () => {
-      const rect = canvas.getBoundingClientRect()
-      width = Math.max(1, rect.width)
-      height = Math.max(1, rect.height)
-      dpr = Math.min(2, window.devicePixelRatio || 1)
-      canvas.width = Math.max(1, Math.floor(width * dpr))
-      canvas.height = Math.max(1, Math.floor(height * dpr))
-      context.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-
-    const observer = new ResizeObserver(resize)
-    observer.observe(canvas)
-    resize()
-
     const render = (now: number) => {
-      if (width <= 1 || height <= 1) {
-        frame = requestAnimationFrame(render)
-        return
-      }
       const t = reduced ? 1.2 : (now - started) / 1000
-      drawOrb(context, width, height, t, stateRef.current, colorsRef.current)
+      drawOrb(context, base, base, t, stateRef.current, colorsRef.current)
       frame = requestAnimationFrame(render)
     }
 
-    drawOrb(context, width, height, 1.2, stateRef.current, colorsRef.current)
+    drawOrb(context, base, base, 1.2, stateRef.current, colorsRef.current)
     if (!reduced) frame = requestAnimationFrame(render)
 
-    return () => {
-      cancelAnimationFrame(frame)
-      observer.disconnect()
-    }
+    return () => cancelAnimationFrame(frame)
   }, [])
 
   return (
@@ -128,14 +113,6 @@ function drawOrb(
         ? 0.58 + Math.sin(t * 4.7) * 0.2
         : 0.24 + Math.sin(t * 1.2) * 0.04
 
-  // Soft halo; the matrix itself stays crisp.
-  const halo = ctx.createRadialGradient(cx, cy, radius * 0.35, cx, cy, radius * 1.5)
-  halo.addColorStop(0, rgba(accent, 0.1))
-  halo.addColorStop(0.55, rgba(accent, 0.03))
-  halo.addColorStop(1, rgba(accent, 0))
-  ctx.fillStyle = halo
-  ctx.fillRect(0, 0, width, height)
-
   ctx.save()
   ctx.beginPath()
   ctx.arc(cx, cy, radius, 0, Math.PI * 2)
@@ -146,13 +123,6 @@ function drawOrb(
   face.addColorStop(0.72, "#070b10")
   face.addColorStop(1, "#030608")
   ctx.fillStyle = face
-  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2)
-
-  const bloom = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.88)
-  bloom.addColorStop(0, rgba(accent, 0.1))
-  bloom.addColorStop(0.55, rgba(accent, 0.035))
-  bloom.addColorStop(1, rgba(accent, 0))
-  ctx.fillStyle = bloom
   ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2)
 
   const cell = (radius * 2) / GRID
@@ -183,7 +153,7 @@ function drawOrb(
       }
 
       const centre = Math.max(0, 1 - distance * 1.08)
-      const edge = 1 - smoothstep(0.68, 1, distance)
+      const edge = 1 - smoothstep(0.88, 1, distance)
       const value = Math.max(0, Math.min(1, 0.34 + flow * 0.9 + wave + centre * 0.46))
       const alpha = Math.pow(value, 1.25) * edge
       if (alpha < 0.028) continue
@@ -197,13 +167,12 @@ function drawOrb(
     }
   }
 
-  // A restrained rim; no coloured orbit rings.
-  const rim = ctx.createRadialGradient(cx, cy, radius * 0.82, cx, cy, radius)
-  rim.addColorStop(0, rgba(accent, 0))
-  rim.addColorStop(0.78, rgba(accent, 0.04))
-  rim.addColorStop(1, rgba(accent, 0.14))
-  ctx.fillStyle = rim
-  ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2)
+  // A crisp edge, not a halo: the dark face needs definition on dark pages.
+  ctx.strokeStyle = rgba(accent, 0.78)
+  ctx.lineWidth = Math.max(1.5, radius * 0.01)
+  ctx.beginPath()
+  ctx.arc(cx, cy, radius - ctx.lineWidth * 0.5, 0, Math.PI * 2)
+  ctx.stroke()
 
   ctx.restore()
 }

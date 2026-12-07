@@ -10,18 +10,14 @@ import {
   Search,
   Monitor,
   FileText,
-  MessageSquare,
+  Folder,
+  Globe2,
+  Check,
   Volume2,
   Mic2,
-  Keyboard,
   ListMusic,
   Radio,
   Compass,
-  Cpu,
-  Zap,
-  Eye,
-  Calendar,
-  Paintbrush,
   ArrowLeft,
   History,
   Sun,
@@ -43,6 +39,16 @@ const Github = ({ className }: { className?: string }) => (
   </svg>
 );
 
+function SectionKicker({ index, label }: { index: string; label: string }) {
+  return (
+    <div className="editorial-kicker">
+      <span className="editorial-index">{index}</span>
+      <span>{label}</span>
+      <span className="editorial-line" />
+    </div>
+  );
+}
+
 const GITHUB_URL = "https://github.com/SehajveerSingh2005/jen";
 const RELEASES_URL = "https://github.com/SehajveerSingh2005/jen/releases/latest";
 
@@ -52,43 +58,43 @@ const SECTIONS = [
     id: 'hero', 
     bubble: null, 
     state: 'thinking' as AgentState, 
-    colors: ["#f8fafc", "#94a3b8"] as [string, string] 
+    colors: ["#ffffff", "#67e8f9"] as [string, string] 
   },
   { 
     id: 'wake', 
     bubble: "Hey Jen", 
     state: 'listening' as AgentState, 
-    colors: ["#bae6fd", "#38bdf8"] as [string, string]
+    colors: ["#e0f7ff", "#38bdf8"] as [string, string]
   },
   { 
     id: 'music', 
     bubble: "play some Drake", 
     state: 'listening' as AgentState, 
-    colors: ["#bae6fd", "#38bdf8"] as [string, string]
+    colors: ["#e0f7ff", "#38bdf8"] as [string, string]
   },
   { 
     id: 'search', 
     bubble: "search google for latest space news", 
     state: 'thinking' as AgentState, 
-    colors: ["#f3e8ff", "#a855f7"] as [string, string]
+    colors: ["#f5f3ff", "#c4b5fd"] as [string, string]
   },
   { 
     id: 'apps', 
     bubble: "open notepad", 
     state: 'talking' as AgentState, 
-    colors: ["#ecfdf5", "#10b981"] as [string, string]
+    colors: ["#ecfdf5", "#34d399"] as [string, string]
   },
   {
     id: 'roadmap',
     bubble: null,
     state: 'thinking' as AgentState,
-    colors: ["#f8fafc", "#94a3b8"] as [string, string]
+    colors: ["#f8fbff", "#7dd3fc"] as [string, string]
   },
   {
     id: 'download',
     bubble: null,
     state: 'thinking' as AgentState,
-    colors: ["#f8fafc", "#94a3b8"] as [string, string]
+    colors: ["#f8fbff", "#7dd3fc"] as [string, string]
   }
 ];
 
@@ -202,9 +208,10 @@ function Website() {
   // Animate width and height directly for perfect DOM layout. The dark
   // Liquid Ink face needs a little more air than the old transparent shader on
   // shorter windows, so the hero size follows the viewport height.
-  const heroOrbSize = Math.min(380, Math.max(280, windowHeight * 0.42));
-  const orbSize = useTransform(scrollY, [0, scrollDistance], [heroOrbSize, 180]);
+  const heroOrbSize = Math.min(250, Math.max(200, windowHeight * 0.28));
+  const orbSize = useTransform(scrollY, [0, scrollDistance], [heroOrbSize, 140]);
   const orbY = useTransform(scrollY, [0, scrollDistance], [startY, 0]);
+  const bubbleBottom = useTransform(orbSize, (size) => 32 + Number(size) + 24);
 
   return (
     <div className="min-h-screen relative overflow-x-hidden bg-[var(--bg-color)] font-sans selection:bg-black selection:text-white dark:selection:bg-white dark:selection:text-black transition-colors duration-350">
@@ -264,14 +271,38 @@ function Website() {
         </div>
       </nav>
 
-      {/* Fixed Anchor (Orb & Chat Bubble) */}
+      {/* Orb sits behind page content so opaque cards stay readable. */}
       {view === 'home' && (
-        <div className="fixed bottom-[32px] left-1/2 -translate-x-1/2 z-50 flex flex-col items-center pointer-events-none">
-          {/* Animated Chat Bubble */}
-          <div className="h-[60px] flex items-end justify-center mb-6">
+        <div className="fixed bottom-[32px] left-0 right-0 z-50 flex justify-center pointer-events-none">
+          <motion.div
+            className="relative z-0 pointer-events-auto cursor-pointer"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.5, ease: "easeOut" }}
+            style={{ width: orbSize, height: orbSize, y: orbY }}
+          >
+            <Suspense fallback={<div className="w-full h-full rounded-full bg-black/[0.03] animate-pulse" />}>
+              <Orb
+                className="w-full h-full"
+                colors={SECTIONS[activeIdx].colors}
+                agentState={SECTIONS[activeIdx].state}
+                resizeDebounce={0}
+              />
+            </Suspense>
+          </motion.div>
+        </div>
+      )}
+
+      {/* Chat bubble stays above content, positioned above the orb. */}
+      {view === 'home' && (
+        <motion.div
+          className="fixed left-0 right-0 z-50 flex justify-center pointer-events-none"
+          style={{ bottom: bubbleBottom }}
+        >
+          <div className="h-[60px] flex items-end justify-center">
             <AnimatePresence mode="wait">
               {SECTIONS[activeIdx].bubble && (
-                <motion.div 
+                <motion.div
                   key={SECTIONS[activeIdx].bubble}
                   initial={{ opacity: 0, y: 15, scale: 0.9 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -284,35 +315,7 @@ function Website() {
               )}
             </AnimatePresence>
           </div>
-
-          {/* Dynamic Scroll-Linked Orb */}
-          <motion.div 
-            className="relative pointer-events-auto cursor-pointer"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ 
-              duration: 0.5, 
-              delay: 0.5,
-              ease: "easeOut"
-            }}
-            style={{
-              width: orbSize,
-              height: orbSize,
-              y: orbY,
-              filter: "drop-shadow(0 20px 50px rgba(0,0,0,0.1))"
-            }}
-          >
-            <div className="absolute inset-0 bg-sky-400/10 blur-[40px] rounded-full" />
-            <Suspense fallback={<div className="w-full h-full rounded-full bg-black/[0.03] animate-pulse" />}>
-              <Orb 
-                className="w-full h-full" 
-                colors={SECTIONS[activeIdx].colors} 
-                agentState={SECTIONS[activeIdx].state}
-                resizeDebounce={0}
-              />
-            </Suspense>
-          </motion.div>
-        </div>
+        </motion.div>
       )}
 
       <main className="relative w-full pb-[20vh]">
@@ -376,56 +379,79 @@ function Website() {
         </motion.section>
 
         {/* 1.5. Wake Word & Keybind */}
-        <motion.section 
-          className="min-h-[60vh] flex flex-col items-center justify-center relative z-10 py-20"
+        <motion.section
+          id="wake"
+          className="editorial-section px-6"
           onViewportEnter={() => setActiveIdx(1)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <motion.div 
-            className="flex flex-col md:flex-row gap-12 max-w-4xl px-6"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ margin: "-20% 0px -20% 0px" }}
-            transition={{ duration: 0.8 }}
-          >
-            <div className="flex-1 flex flex-col items-center text-center">
-              <div className="w-16 h-16 rounded-2xl bg-black/5 dark:bg-white/5 flex items-center justify-center mb-6 shadow-sm border border-black/5 dark:border-white/5">
-                <Mic2 className="w-8 h-8 text-black dark:text-white" />
-              </div>
-              <h3 className="text-2xl font-medium text-black dark:text-white mb-3">Voice Activated</h3>
-              <p className="text-lg text-[var(--text-muted)] font-light leading-relaxed">
-                Just say <span className="text-black dark:text-white font-medium italic">"Hey Jen"</span> to wake Jen up. Always listening, yet never intrusive.
-              </p>
+          <div className="max-w-6xl mx-auto">
+            <SectionKicker index="01" label="Wake / shortcut" />
+            <div className="grid lg:grid-cols-[1.15fr_.85fr] gap-12 lg:gap-20 items-end mt-12">
+              <motion.div
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ margin: "-20% 0px -20% 0px" }}
+                transition={{ duration: 0.7 }}
+              >
+                <h2 className="editorial-display">Say it.<br /><em>Or press it.</em></h2>
+                <p className="editorial-body mt-8">
+                  Start with the wake word, the global shortcut, or the composer. The wake listener stays local; the shortcut reaches Jen from any app.
+                </p>
+              </motion.div>
+
+              <motion.div
+                className="border-t border-black/[0.07] dark:border-white/10"
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ margin: "-20% 0px -20% 0px" }}
+                transition={{ duration: 0.7, delay: 0.1 }}
+              >
+                <div className="py-6 border-b border-black/[0.07] dark:border-white/10">
+                  <div className="flex items-center justify-between editorial-meta">
+                    <span>Wake word</span>
+                    <span>local onnx</span>
+                  </div>
+                  <p className="mt-3 text-3xl md:text-4xl font-medium tracking-tight text-black dark:text-white">“Hey Jen”</p>
+                </div>
+                <div className="py-6">
+                  <div className="flex items-center justify-between editorial-meta">
+                    <span>Global shortcut</span>
+                    <span>from anywhere</span>
+                  </div>
+                  <p className="mt-3 text-2xl md:text-3xl font-mono font-medium tracking-tight text-black dark:text-white">Ctrl + Shift + R</p>
+                </div>
+              </motion.div>
             </div>
-            
-            <div className="flex-1 flex flex-col items-center text-center">
-              <div className="w-16 h-16 rounded-2xl bg-black/5 dark:bg-white/5 flex items-center justify-center mb-6 shadow-sm border border-black/5 dark:border-white/5">
-                <Keyboard className="w-8 h-8 text-black dark:text-white" />
-              </div>
-              <h3 className="text-2xl font-medium text-black dark:text-white mb-3">Keyboard Ready</h3>
-              <p className="text-lg text-[var(--text-muted)] font-light leading-relaxed">
-                Prefer keys? Use <span className="text-black dark:text-white font-medium">Ctrl + Shift + R</span> to trigger Jen instantly from any application.
-              </p>
-            </div>
-          </motion.div>
+          </div>
         </motion.section>
 
         {/* 2. Showcase: Music (Apple Music macOS UI) */}
-        <motion.section 
-          className="min-h-screen flex items-center justify-center relative z-10"
+        <motion.section
+          id="music"
+          className="editorial-section px-6"
           onViewportEnter={() => setActiveIdx(2)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <audio 
-            ref={audioRef} 
-            src={`${import.meta.env.BASE_URL}gods-plan.mp3`} 
-            loop 
+          <audio
+            ref={audioRef}
+            src={`${import.meta.env.BASE_URL}gods-plan.mp3`}
+            loop
             preload="auto"
             onLoadedMetadata={(e) => { e.currentTarget.currentTime = 87; }}
           />
-          
-          <motion.div 
-            className="w-[800px] h-[500px] rounded-2xl bg-[#F5F5F7]/80 dark:bg-[#1A1A1E]/80 backdrop-blur-3xl shadow-[0_20px_40px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.5)] border border-white/60 dark:border-white/5 flex overflow-hidden relative"
+          <div className="max-w-6xl mx-auto">
+            <SectionKicker index="02" label="Play / now playing" />
+            <div className="grid lg:grid-cols-[.36fr_.64fr] gap-12 lg:gap-20 items-end mt-12">
+              <div>
+                <h2 className="editorial-display">Play<br /><em>anything.</em></h2>
+                <p className="editorial-body mt-8">
+                  Name a song and Jen opens the first result in your browser. The player is yours; the command is one sentence.
+                </p>
+                <p className="editorial-meta mt-8">YouTube · default browser · autoplay</p>
+              </div>
+              <motion.div
+                className="w-full max-w-[800px] h-[500px] rounded-2xl bg-[#F5F5F7]/80 dark:bg-[#1A1A1E]/80 backdrop-blur-3xl shadow-[0_20px_40px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.5)] border border-white/60 dark:border-white/5 flex overflow-hidden relative justify-self-end"
             initial={{ opacity: 0, scale: 0.95, y: 40 }}
             whileInView={{ opacity: 1, scale: 1, y: 0 }}
             viewport={{ margin: "-20% 0px -20% 0px" }}
@@ -529,17 +555,30 @@ function Website() {
                  </div>
               </div>
             </div>
-          </motion.div>
+              </motion.div>
+            </div>
+          </div>
         </motion.section>
 
         {/* 3. Showcase: Smart Search */}
-        <motion.section 
-          className="min-h-screen flex items-center justify-center relative z-10"
+        <motion.section
+          id="search"
+          className="editorial-section px-6"
           onViewportEnter={() => setActiveIdx(3)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <motion.div 
-            className="w-[680px] rounded-2xl bg-[#F5F5F7]/90 dark:bg-[#1A1A1E]/90 backdrop-blur-3xl shadow-[0_30px_60px_rgba(0,0,0,0.15)] dark:shadow-[0_30px_60px_rgba(0,0,0,0.5)] border border-white/60 dark:border-white/5 overflow-hidden flex flex-col"
+          <div className="max-w-6xl mx-auto">
+            <SectionKicker index="03" label="Ask / live answer" />
+            <div className="grid lg:grid-cols-[.36fr_.64fr] gap-12 lg:gap-20 items-end mt-12">
+              <div>
+                <h2 className="editorial-display">Ask<br /><em>the room.</em></h2>
+                <p className="editorial-body mt-8">
+                  Stable questions stay local. Live questions are looked up by Jen and answered in one short reply, not a wall of links.
+                </p>
+                <p className="editorial-meta mt-8">Weather · news · prices · definitions</p>
+              </div>
+              <motion.div
+                className="w-full max-w-[680px] rounded-2xl bg-[#F5F5F7]/90 dark:bg-[#1A1A1E]/90 backdrop-blur-3xl shadow-[0_30px_60px_rgba(0,0,0,0.15)] dark:shadow-[0_30px_60px_rgba(0,0,0,0.5)] border border-white/60 dark:border-white/5 overflow-hidden flex flex-col justify-self-end"
             initial={{ opacity: 0, scale: 0.95, y: -20 }}
             whileInView={{ opacity: 1, scale: 1, y: 0 }}
             viewport={{ margin: "-20% 0px -20% 0px" }}
@@ -592,303 +631,142 @@ function Website() {
                   </div>
                </div>
             </div>
-          </motion.div>
+              </motion.div>
+            </div>
+          </div>
         </motion.section>
 
         {/* 4. Showcase: App Control */}
-        <motion.section 
-          className="min-h-screen flex items-center justify-center relative z-10"
+        <motion.section
+          id="desktop"
+          className="editorial-section px-6"
           onViewportEnter={() => setActiveIdx(4)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <motion.div 
-            className="w-[900px] h-[560px] rounded-2xl bg-cover bg-center bg-[url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop')] shadow-[0_20px_40px_rgba(0,0,0,0.2)] border border-white/20 relative overflow-hidden flex flex-col"
-            initial={{ opacity: 0, scale: 0.95, y: 40 }}
-            whileInView={{ opacity: 1, scale: 1, y: 0 }}
-            viewport={{ margin: "-20% 0px -20% 0px" }}
-            transition={{ type: "spring", stiffness: 100, damping: 20 }}
-          >
-             {/* Desktop Area with Windows */}
-             <div className="flex-1 relative">
-                {/* Notepad Window */}
-                <motion.div 
-                  className="absolute left-[80px] top-[60px] w-[380px] h-[320px] rounded-xl bg-[#F3F3F3]/90 dark:bg-[#1C1C1E]/90 backdrop-blur-2xl border border-white dark:border-white/5 shadow-[0_12px_24px_rgba(0,0,0,0.2)] dark:shadow-[0_12px_24px_rgba(0,0,0,0.5)] flex flex-col overflow-hidden"
-                  initial={{ opacity: 0, y: 30, scale: 0.9 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ delay: 0.2, type: "spring", bounce: 0.3 }}
-                >
-                  <div className="h-10 flex items-center px-4 justify-between border-b border-black/5 dark:border-white/5 bg-white/50 dark:bg-black/50">
-                    <div className="flex items-center gap-2">
-                       <FileText className="w-4 h-4 text-sky-500" />
-                       <span className="text-[11px] font-medium text-black dark:text-white">Untitled - Notepad</span>
-                    </div>
-                    <div className="flex gap-4 items-center">
-                      <div className="w-3 h-0.5 bg-black/40 dark:bg-white/40" />
-                      <div className="w-3 h-3 border border-black/40 dark:border-white/40 rounded-[2px]" />
-                      <div className="w-3 h-3 flex items-center justify-center relative">
-                        <div className="w-0.5 h-3 bg-black/40 dark:bg-white/40 rotate-45 absolute" />
-                        <div className="w-0.5 h-3 bg-black/40 dark:bg-white/40 -rotate-45 absolute" />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="flex-1 p-5 bg-white/50 dark:bg-black/50">
-                    <p className="text-[14px] font-mono text-black/80 dark:text-white/80 mb-1">Meeting Notes:</p>
-                    <p className="text-[14px] font-mono text-black/80 dark:text-white/80">- Discuss Q3 roadmap</p>
-                    <p className="text-[14px] font-mono text-black/80 dark:text-white/80">- Finalize UI designs</p>
-                    <motion.div 
-                      className="w-1.5 h-3.5 bg-black/80 dark:bg-white/80 inline-block ml-1 align-middle"
-                      animate={{ opacity: [1, 0] }}
-                      transition={{ repeat: Infinity, duration: 0.8 }}
-                    />
-                  </div>
-                </motion.div>
-
-                {/* Discord Window */}
-                <motion.div 
-                  className="absolute right-[80px] top-[100px] w-[420px] h-[340px] rounded-xl bg-[#313338]/95 backdrop-blur-2xl border border-white/10 shadow-[0_16px_32px_rgba(0,0,0,0.3)] flex flex-col overflow-hidden"
-                  initial={{ opacity: 0, y: 30, scale: 0.9 }}
-                  whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{ delay: 0.35, type: "spring", bounce: 0.3 }}
-                >
-                   <div className="h-8 flex items-center px-4 justify-between bg-[#1E1F22]">
-                     <span className="text-[11px] font-bold text-[var(--text-muted)]">DISCORD</span>
-                     <div className="flex gap-4 items-center">
-                      <div className="w-3 h-0.5 bg-white/40" />
-                      <div className="w-3 h-3 border border-white/40 rounded-[2px]" />
-                      <div className="w-3 h-3 flex items-center justify-center relative">
-                        <div className="w-0.5 h-3 bg-white/40 rotate-45 absolute" />
-                        <div className="w-0.5 h-3 bg-white/40 -rotate-45 absolute" />
-                      </div>
-                    </div>
-                   </div>
-                   <div className="flex-1 flex">
-                     <div className="w-16 bg-[#1E1F22] flex flex-col items-center py-3 gap-2">
-                        <div className="w-10 h-10 rounded-[16px] bg-[#5865F2] flex items-center justify-center">
-                          <MessageSquare className="w-6 h-6 text-white" />
-                        </div>
-                        <div className="w-8 h-0.5 bg-[#313338] rounded-full my-1" />
-                        <div className="w-10 h-10 rounded-[20px] bg-[#313338] flex items-center justify-center text-white font-bold">D</div>
-                     </div>
-                     <div className="w-[120px] bg-[#2B2D31] flex flex-col p-3">
-                        <div className="h-3 w-16 bg-[#313338] rounded-full mb-4" />
-                        <div className="h-2 w-20 bg-white/20 rounded-full mb-3" />
-                        <div className="h-2 w-14 bg-[#313338] rounded-full mb-3" />
-                        <div className="h-2 w-16 bg-[#313338] rounded-full" />
-                     </div>
-                     <div className="flex-1 bg-[#313338] p-4 flex flex-col justify-end">
-                        <div className="w-full h-10 rounded-lg bg-[#383A40] mb-2 border border-white/5" />
-                     </div>
-                   </div>
-                </motion.div>
-             </div>
-
-             {/* Windows 11 Taskbar */}
-             <div className="h-14 bg-[#F3F3F3]/80 dark:bg-[#1E1E1E]/80 backdrop-blur-3xl border-t border-white/40 dark:border-white/5 flex items-center justify-center gap-1 z-20">
-                <div className="w-10 h-10 rounded-md hover:bg-white/50 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer">
-                   <div className="w-5 h-5 grid grid-cols-2 gap-0.5">
-                     <div className="bg-[#00A4EF] rounded-[2px]" />
-                     <div className="bg-[#00A4EF] rounded-[2px]" />
-                     <div className="bg-[#00A4EF] rounded-[2px]" />
-                     <div className="bg-[#00A4EF] rounded-[2px]" />
-                   </div>
-                </div>
-                {/* Search */}
-                <div className="w-32 h-8 bg-white/80 dark:bg-[#202020]/80 rounded-full border border-black/5 dark:border-white/5 flex items-center px-3 gap-2 ml-1 mr-2 shadow-sm">
-                   <Search className="w-3 h-3 text-black/50" />
-                   <span className="text-[11px] font-medium text-black/50">Search</span>
-                </div>
-                {/* Apps */}
-                <div className="w-10 h-10 rounded-md hover:bg-white/50 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer relative">
-                   <FileText className="w-6 h-6 text-sky-500" />
-                   <div className="absolute bottom-0 w-1.5 h-1 rounded-full bg-black/40 dark:bg-white/40" />
-                </div>
-                <div className="w-10 h-10 rounded-md hover:bg-white/50 dark:hover:bg-white/10 flex items-center justify-center transition-colors cursor-pointer relative">
-                   <MessageSquare className="w-6 h-6 text-[#5865F2]" />
-                   <div className="absolute bottom-0 w-4 h-1 rounded-full bg-[#00A4EF]" />
-                </div>
-             </div>
-          </motion.div>
+          <div className="max-w-6xl mx-auto">
+            <SectionKicker index="04" label="On your desktop" />
+            <div className="grid lg:grid-cols-[.36fr_.64fr] gap-12 lg:gap-20 items-end mt-12">
+              <div>
+                <h2 className="editorial-display">No new<br /><em>workspace.</em></h2>
+                <p className="editorial-body mt-8">
+                  Jen acts inside the apps you already use. It opens Notepad, types the list, and gets out of the way.
+                </p>
+                <p className="editorial-meta mt-8">Windows 10/11 · foreground app · no screen capture</p>
+              </div>
+              <motion.div
+                className="w-full max-w-[980px] justify-self-end"
+                initial={{ opacity: 0, scale: 0.97, y: 30 }}
+                whileInView={{ opacity: 1, scale: 1, y: 0 }}
+                viewport={{ margin: "-20% 0px -20% 0px" }}
+                transition={{ type: "spring", stiffness: 120, damping: 22 }}
+              >
+                <WindowsMock />
+              </motion.div>
+            </div>
+          </div>
         </motion.section>
 
-        {/* 5. Conclusion Section */}
-        <motion.section 
-          className="min-h-[70vh] flex flex-col items-center justify-center relative z-10"
+        {/* 5. Performance Section */}
+        <motion.section
+          id="performance"
+          className="editorial-section px-6"
           onViewportEnter={() => setActiveIdx(5)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <motion.div 
-            className="text-center px-4 max-w-2xl"
-            initial={{ opacity: 0, y: 30 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ margin: "-20% 0px -20% 0px" }}
-            transition={{ duration: 0.8 }}
-          >
-            <h2 className="text-4xl md:text-5xl font-medium tracking-tight mb-6 text-black dark:text-white leading-tight">
-              Unobtrusive.<br/><span className="text-[var(--text-muted)] italic">Always ready.</span>
-            </h2>
-            <p className="text-lg md:text-xl text-[var(--text-muted)] font-light leading-relaxed">
-              Jen is designed to live quietly at the bottom of your screen, waiting for your wake word. No heavy windows, no distractions. Just raw utility.
-            </p>
-          </motion.div>
+          <div className="max-w-6xl mx-auto">
+            <SectionKicker index="05" label="Performance / latency" />
+            <div className="grid lg:grid-cols-[.9fr_1.1fr] gap-12 lg:gap-20 mt-12">
+              <div>
+                <h2 className="editorial-display">Small<br /><em>where it<br />matters.</em></h2>
+                <p className="editorial-body mt-8">
+                  The shell stays out of the way. Common commands skip inference; the local model preloads in the background.
+                </p>
+                <p className="editorial-meta mt-8">No benchmark theatre. These are the actual execution paths.</p>
+              </div>
+              <div className="border-t border-black/[0.07] dark:border-white/10">
+                {[
+                  ["23 MB", "Native shell", "Rust + Rune. No WebView, no browser tab."],
+                  ["0 calls", "Fast path", "Apps, media, volume, brightness and keys skip the model."],
+                  ["Warm", "Local model", "Preloaded at launch and released after two idle minutes."],
+                  ["GPU / CPU", "Vulkan first", "Vulkan when available; CPU fallback is downloaded too."],
+                ].map(([value, title, body], index) => (
+                  <div key={title} className="editorial-row">
+                    <span className="editorial-row-index">{String(index + 1).padStart(2, "0")}</span>
+                    <div>
+                      <h3>{title}</h3>
+                      <p>{body}</p>
+                    </div>
+                    <span className="editorial-row-tag text-right">{value}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
         </motion.section>
 
         {/* 5. Roadmap Section */}
-        <motion.section 
-          className="min-h-screen flex items-center justify-center relative z-10 py-32 bg-black/[0.01] dark:bg-black/40 border-y border-black/[0.05] dark:border-white/5 transition-colors duration-350"
+        <motion.section
+          id="roadmap"
+          className="editorial-section px-6 bg-black/[0.01] dark:bg-black/30"
           onViewportEnter={() => setActiveIdx(5)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <div className="max-w-6xl mx-auto px-6 w-full">
-            <div className="text-center mb-20">
-              <h2 className="text-4xl md:text-5xl font-medium tracking-tight text-black dark:text-white mb-4">What's Next</h2>
-              <p className="text-lg text-black/50 dark:text-white/50">The vision for the ultimate desktop companion.</p>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-6 gap-6">
-               {/* LLM Integration - Span 4 cols */}
-               <div className="md:col-span-4 bg-white dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/10 rounded-[2.5rem] p-8 md:p-10 hover:border-black/10 dark:hover:border-white/20 transition-all duration-300 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 dark:bg-indigo-500/10 blur-[80px] rounded-full group-hover:bg-indigo-500/10 dark:group-hover:bg-indigo-500/20 transition-colors pointer-events-none" />
-                  <div className="flex items-center gap-3 mb-6 relative z-10">
-                    <div className="p-3 rounded-2xl bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-100 dark:border-indigo-500/20 flex items-center justify-center">
-                      <Cpu className="w-6 h-6 text-indigo-600 dark:text-indigo-400" />
+          <div className="max-w-6xl mx-auto">
+            <SectionKicker index="06" label="Roadmap / next" />
+            <div className="grid lg:grid-cols-[.35fr_.65fr] gap-12 lg:gap-20 mt-12">
+              <div>
+                <h2 className="editorial-display">What&apos;s<br /><em>next.</em></h2>
+                <p className="editorial-body mt-8">Small, useful additions. No autonomous magic.</p>
+              </div>
+              <div className="border-t border-black/[0.07] dark:border-white/10">
+                {[
+                  ["Files & reminders", "Open, find, create and delete files; set timers and reminders.", "Next"],
+                  ["Exact window targeting", "Pick the right window or tab instead of relying on title matching.", "Reliability"],
+                  ["Streaming voice", "Speak the first sentence while the rest generates; add barge-in.", "Voice"],
+                  ["Clean release path", "Signed installer, first-run download, auto-update and a clean-VM pass.", "Ship"],
+                ].map(([title, body, tag], index) => (
+                  <div key={title} className="editorial-row">
+                    <span className="editorial-row-index">{String(index + 1).padStart(2, "0")}</span>
+                    <div>
+                      <h3>{title}</h3>
+                      <p>{body}</p>
                     </div>
-                    <span className="font-mono text-xs font-bold tracking-widest text-indigo-600 dark:text-indigo-400 uppercase">Intelligence</span>
+                    <span className="editorial-row-tag text-right">{tag}</span>
                   </div>
-                  <h3 className="text-2xl md:text-3xl font-semibold text-black dark:text-white mb-3 relative z-10">LLM Reasoning</h3>
-                  <p className="text-black/60 dark:text-white/50 leading-relaxed max-w-lg relative z-10 mb-6">
-                    Connect Jen to local models via Ollama or cloud-based LLMs for complex reasoning and natural, flowing conversations.
-                  </p>
-                  
-                  {/* Floating visual preview */}
-                  <div className="flex flex-col gap-2 rounded-2xl bg-black/[0.02] dark:bg-white/5 border border-black/[0.05] dark:border-white/10 p-4 font-mono text-[11px] text-black/50 dark:text-white/50 relative overflow-hidden h-36">
-                    <div className="flex gap-2 items-center"><span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"/> User: hey jen, rewrite my main compiler run-loop</div>
-                    <div className="flex gap-2 items-start pl-3 text-black/80 dark:text-white/80">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mt-1"/>
-                      <span>Jen: Optimizing stack layout in Rust. bundle size reduced by 14KB.</span>
-                    </div>
-                  </div>
-               </div>
-
-               {/* Native Rust STT - Span 2 cols */}
-               <div className="md:col-span-2 bg-white dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/10 rounded-[2.5rem] p-8 md:p-10 hover:border-black/10 dark:hover:border-white/20 transition-all duration-300 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-amber-500/5 dark:bg-amber-500/10 blur-[80px] rounded-full group-hover:bg-amber-500/10 dark:group-hover:bg-amber-500/20 transition-colors pointer-events-none" />
-                  <div className="flex items-center gap-3 mb-6 relative z-10">
-                    <div className="p-3 rounded-2xl bg-amber-50 dark:bg-amber-500/10 border border-amber-100 dark:border-amber-500/20 flex items-center justify-center">
-                      <Zap className="w-6 h-6 text-amber-600 dark:text-amber-400" />
-                    </div>
-                    <span className="font-mono text-xs font-bold tracking-widest text-amber-600 dark:text-amber-400 uppercase">Performance</span>
-                  </div>
-                  <h3 className="text-xl md:text-2xl font-semibold text-black dark:text-white mb-3">Native Rust STT</h3>
-                  <p className="text-black/60 dark:text-white/50 text-[13px] leading-relaxed mb-6">
-                    Migrating from Python to pure Rust for zero-latency, offline voice recognition and tiny bundle sizes.
-                  </p>
-                  
-                  {/* Waveform graphic */}
-                  <div className="flex items-center justify-between gap-1 h-12 px-4 rounded-xl bg-black/[0.02] dark:bg-white/5 border border-black/[0.05] dark:border-white/5 mt-auto">
-                    <div className="flex items-center gap-1.5">
-                      <span className="w-2 h-2 rounded-full bg-amber-500 animate-pulse"/>
-                      <span className="font-mono text-[10px] font-semibold text-black dark:text-white">0ms offline</span>
-                    </div>
-                    <div className="flex gap-1 items-center h-full py-3">
-                      {[1,2,3,4,3,2,4,5,4,2,3,4,3,2,1].map((val, idx) => (
-                        <div key={idx} className="w-[3px] bg-amber-500/80 rounded-full" style={{ height: `${val * 20}%` }} />
-                      ))}
-                    </div>
-                  </div>
-               </div>
-
-               {/* Context-Aware Actions - Span 2 cols */}
-               <div className="md:col-span-2 bg-white dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/10 rounded-[2.5rem] p-8 hover:border-black/10 dark:hover:border-white/20 transition-all duration-300 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 dark:bg-emerald-500/10 blur-[80px] rounded-full group-hover:bg-emerald-500/10 dark:group-hover:bg-emerald-500/20 transition-colors pointer-events-none" />
-                  <div className="flex items-center gap-3 mb-6 relative z-10">
-                    <div className="p-3 rounded-2xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/20 flex items-center justify-center">
-                      <Eye className="w-6 h-6 text-emerald-600 dark:text-emerald-400" />
-                    </div>
-                    <span className="font-mono text-xs font-bold tracking-widest text-emerald-600 dark:text-emerald-400 uppercase">Context</span>
-                  </div>
-                  <h3 className="text-xl font-semibold text-black dark:text-white mb-2">Screen Context</h3>
-                  <p className="text-black/60 dark:text-white/50 text-[13px] leading-relaxed mb-6">
-                    Understand what is on screen to provide hyper-relevant contextual assistance.
-                  </p>
-                  
-                  {/* Screen simulator visual */}
-                  <div className="flex flex-col justify-center h-16 rounded-xl bg-black/[0.02] dark:bg-white/5 border border-black/[0.05] dark:border-white/5 p-3 relative overflow-hidden mt-auto">
-                    <div className="absolute top-2 left-2 px-1.5 py-0.5 rounded bg-emerald-500/10 border border-emerald-500/20 text-[8px] font-mono text-emerald-600 dark:text-emerald-400">ACTIVE_VIEW</div>
-                    <div className="w-full h-8 border border-dashed border-emerald-500/30 rounded flex items-center justify-center mt-2">
-                      <span className="text-[9px] font-mono text-black/40 dark:text-white/40">Tracking window coordinate...</span>
-                    </div>
-                  </div>
-               </div>
-
-               {/* Calendar & Mail - Span 2 cols */}
-               <div className="md:col-span-2 bg-white dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/10 rounded-[2.5rem] p-8 hover:border-black/10 dark:hover:border-white/20 transition-all duration-300 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-sky-500/5 dark:bg-sky-500/10 blur-[80px] rounded-full group-hover:bg-sky-500/10 dark:group-hover:bg-sky-500/20 transition-colors pointer-events-none" />
-                  <div className="flex items-center gap-3 mb-6 relative z-10">
-                    <div className="p-3 rounded-2xl bg-sky-50 dark:bg-sky-500/10 border border-sky-100 dark:border-sky-500/20 flex items-center justify-center">
-                      <Calendar className="w-6 h-6 text-sky-600 dark:text-sky-400" />
-                    </div>
-                    <span className="font-mono text-xs font-bold tracking-widest text-sky-600 dark:text-sky-400 uppercase">OS Integrate</span>
-                  </div>
-                  <h3 className="text-xl font-semibold text-black dark:text-white mb-2">Productivity</h3>
-                  <p className="text-black/60 dark:text-white/50 text-[13px] leading-relaxed mb-6">
-                    Deep integration with native Windows calendar and mail apps for seamless scheduling.
-                  </p>
-                  
-                  {/* Task list simulation */}
-                  <div className="flex flex-col gap-2 rounded-xl bg-black/[0.02] dark:bg-white/5 border border-black/[0.05] dark:border-white/5 p-2.5 text-left mt-auto">
-                    <div className="flex items-center justify-between p-1.5 rounded bg-sky-500/10 border border-sky-500/20">
-                      <span className="text-[10px] font-medium text-sky-700 dark:text-sky-300">Sync Calendar</span>
-                      <span className="text-[8px] font-mono text-sky-600 dark:text-sky-400">9:30 AM</span>
-                    </div>
-                  </div>
-               </div>
-
-               {/* Custom Skins - Span 2 cols */}
-               <div className="md:col-span-2 bg-white dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/10 rounded-[2.5rem] p-8 hover:border-black/10 dark:hover:border-white/20 transition-all duration-300 relative overflow-hidden group">
-                  <div className="absolute top-0 right-0 w-64 h-64 bg-pink-500/5 dark:bg-pink-500/10 blur-[80px] rounded-full group-hover:bg-pink-500/10 dark:group-hover:bg-pink-500/20 transition-colors pointer-events-none" />
-                  <div className="flex items-center gap-3 mb-6 relative z-10">
-                    <div className="p-3 rounded-2xl bg-pink-50 dark:bg-pink-500/10 border border-pink-100 dark:border-pink-500/20 flex items-center justify-center">
-                      <Paintbrush className="w-6 h-6 text-pink-600 dark:text-pink-400" />
-                    </div>
-                    <span className="font-mono text-xs font-bold tracking-widest text-pink-600 dark:text-pink-400 uppercase">Personalize</span>
-                  </div>
-                  <h3 className="text-xl font-semibold text-black dark:text-white mb-2">Custom Skins</h3>
-                  <p className="text-black/60 dark:text-white/50 text-[13px] leading-relaxed mb-6">
-                    Personalize your companion with unique visual skins and custom interaction animations.
-                  </p>
-                  
-                  {/* Skin selection simulator */}
-                  <div className="flex gap-2.5 items-center justify-center h-10 mt-auto">
-                    {['bg-gradient-to-r from-sky-400 to-indigo-500', 'bg-gradient-to-r from-pink-500 to-rose-500', 'bg-gradient-to-r from-amber-200 to-yellow-500', 'bg-gradient-to-r from-emerald-400 to-cyan-500'].map((grad, i) => (
-                      <div key={i} className={`w-6 h-6 rounded-full ${grad} shadow-sm border border-white/20 hover:scale-110 transition-transform cursor-pointer`} />
-                    ))}
-                  </div>
-               </div>
+                ))}
+              </div>
             </div>
           </div>
         </motion.section>
 
         {/* 6. Minimalist Download footer */}
-        <motion.section 
+        <motion.section
           id="download"
-          className="min-h-[75vh] flex flex-col items-center justify-center relative z-10"
+          className="editorial-section px-6"
           onViewportEnter={() => setActiveIdx(6)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <div className="max-w-3xl mx-auto text-center px-4">
-            <h2 className="text-5xl md:text-7xl font-medium tracking-tight mb-8 text-black dark:text-white">Ready to try Jen?</h2>
-            
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mt-12">
-              <a href={downloadUrl} className="btn-primary flex items-center justify-center gap-3 py-5 px-10 text-lg">
-                <Monitor className="w-5 h-5" />
-                Download for Windows
-              </a>
-              <a href={GITHUB_URL} className="btn-secondary flex items-center justify-center gap-3 py-5 px-10 text-lg">
-                <Github className="w-5 h-5" />
-                View Source
-              </a>
+          <div className="max-w-6xl mx-auto">
+            <SectionKicker index="07" label="Download / Windows" />
+            <div className="grid lg:grid-cols-[1.15fr_.85fr] gap-12 lg:gap-20 items-end border-t border-black/[0.07] dark:border-white/10 pt-10 mt-12">
+              <h2 className="editorial-display">Ready?<br /><em>Keep it close.</em></h2>
+              <div>
+                <p className="editorial-body">
+                  Install the shell once. Models and speech components download the first time they are needed.
+                </p>
+                <div className="flex flex-col sm:flex-row gap-3 mt-8">
+                  <a href={downloadUrl} className="btn-primary flex items-center justify-center gap-3 px-8 py-4 text-[15px]">
+                    <Monitor className="w-4 h-4" />
+                    Download for Windows
+                  </a>
+                  <a href={GITHUB_URL} className="btn-secondary flex items-center justify-center gap-3 px-8 py-4 text-[15px]">
+                    <Github className="w-4 h-4" />
+                    View source
+                  </a>
+                </div>
+                <p className="editorial-meta mt-8">Windows 10/11 · 64-bit · models download on first launch</p>
+              </div>
             </div>
-            <p className="text-xs uppercase tracking-widest font-bold text-black/30 dark:text-white/30 mt-12">macOS Coming Soon</p>
           </div>
         </motion.section>
           </>
@@ -898,6 +776,55 @@ function Website() {
       </main>
     </div>
   );
+}
+
+function WindowsMock() {
+  return (
+    <div className="windows-scene" role="img" aria-label="Jen typing a list in Notepad on a Windows desktop">
+      <div className="windows-wallpaper" />
+      <span className="windows-label">JEN · WINDOWS</span>
+
+      <div className="windows-notepad">
+        <div className="windows-titlebar">
+          <span className="windows-title"><FileText /> Untitled - Notepad</span>
+          <span className="windows-controls" aria-hidden="true">
+            <i className="minimize" />
+            <i className="maximize" />
+            <i className="close" />
+          </span>
+        </div>
+        <div className="windows-notepad-body">
+          <p>tomorrow</p>
+          <p>— send the invoice</p>
+          <p>— book the 9:30 call</p>
+          <p>— pick up the package</p>
+          <span className="windows-caret" />
+        </div>
+      </div>
+
+      <div className="windows-jen">
+        <div className="windows-jen-orb">
+          <Orb agentState="talking" colors={["#ecfdf5", "#34d399"]} />
+        </div>
+        <div className="windows-jen-copy">
+          <span>hey jen</span>
+          <strong>type tomorrow's list in notepad</strong>
+        </div>
+        <span className="windows-done"><Check /> done</span>
+      </div>
+
+      <div className="windows-toast"><Check /> Notepad is ready</div>
+
+      <div className="windows-taskbar">
+        <span className="windows-start" aria-hidden="true">
+          <i /><i /><i /><i />
+        </span>
+        <span className="windows-search"><Search /> <span>Search</span></span>
+        <span className="windows-apps" aria-hidden="true"><FileText /><Folder /><Globe2 /></span>
+        <span className="windows-clock"><strong>9:41 AM</strong><small>12/07/2026</small></span>
+      </div>
+    </div>
+  )
 }
 
 interface ChangelogItem {
