@@ -52,19 +52,6 @@ It is a development build; see the native README for setup and
 
 ---
 
-## Website
-
-The landing page lives in `src/website.tsx` and uses the native Liquid Ink orb.
-
-```powershell
-pnpm install
-pnpm dev
-```
-
-Open `http://localhost:1420/` for the website. Vite serves `index.html` as the
-landing page; the app and settings pages are separate HTML entries. Use
-`pnpm build` for the production bundle, or `pnpm preview` after building.
-
 ## Preview
 
 <div align="center">
