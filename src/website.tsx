@@ -15,6 +15,10 @@ import {
   Check,
   Volume2,
   Mic2,
+  Keyboard,
+  Sparkles,
+  Layers,
+  Lock,
   ListMusic,
   Radio,
   Compass,
@@ -38,16 +42,6 @@ const Github = ({ className }: { className?: string }) => (
     <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
   </svg>
 );
-
-function SectionKicker({ index, label }: { index: string; label: string }) {
-  return (
-    <div className="editorial-kicker">
-      <span className="editorial-index">{index}</span>
-      <span>{label}</span>
-      <span className="editorial-line" />
-    </div>
-  );
-}
 
 const GITHUB_URL = "https://github.com/SehajveerSingh2005/jen";
 const RELEASES_URL = "https://github.com/SehajveerSingh2005/jen/releases/latest";
@@ -85,6 +79,12 @@ const SECTIONS = [
     colors: ["#ecfdf5", "#34d399"] as [string, string]
   },
   {
+    id: 'performance',
+    bubble: null,
+    state: 'thinking' as AgentState,
+    colors: ["#f8fbff", "#7dd3fc"] as [string, string]
+  },
+  {
     id: 'roadmap',
     bubble: null,
     state: 'thinking' as AgentState,
@@ -101,6 +101,7 @@ const SECTIONS = [
 function Website() {
   const [activeIdx, setActiveIdx] = useState(0);
   const [windowHeight, setWindowHeight] = useState(1000);
+  const [windowWidth, setWindowWidth] = useState(1440);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState(RELEASES_URL);
@@ -189,10 +190,13 @@ function Website() {
   }, [isAudioUnlocked]);
   
   useEffect(() => {
-    setWindowHeight(window.innerHeight);
-    const handleResize = () => setWindowHeight(window.innerHeight);
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    const syncViewport = () => {
+      setWindowHeight(window.innerHeight);
+      setWindowWidth(window.innerWidth);
+    };
+    syncViewport();
+    window.addEventListener("resize", syncViewport);
+    return () => window.removeEventListener("resize", syncViewport);
   }, []);
 
   const { scrollY } = useScroll();
@@ -209,7 +213,8 @@ function Website() {
   // Liquid Ink face needs a little more air than the old transparent shader on
   // shorter windows, so the hero size follows the viewport height.
   const heroOrbSize = Math.min(250, Math.max(200, windowHeight * 0.28));
-  const orbSize = useTransform(scrollY, [0, scrollDistance], [heroOrbSize, 140]);
+  const scrolledOrbSize = windowWidth < 768 ? 96 : 120;
+  const orbSize = useTransform(scrollY, [0, scrollDistance], [heroOrbSize, scrolledOrbSize]);
   const orbY = useTransform(scrollY, [0, scrollDistance], [startY, 0]);
   const bubbleBottom = useTransform(orbSize, (size) => 32 + Number(size) + 24);
 
@@ -230,10 +235,10 @@ function Website() {
           />
           <span className="font-medium tracking-tight text-black dark:text-white text-xl">Jen</span>
         </div>
-        <div className="flex items-center gap-6 text-sm font-medium text-black/60 dark:text-white/60">
+        <div className="flex items-center gap-3 sm:gap-6 text-sm font-medium text-black/60 dark:text-white/60">
           <button 
             onClick={() => setView(view === 'home' ? 'changelog' : 'home')}
-            className={`hover:text-black dark:hover:text-white transition-colors cursor-pointer text-sm border-none bg-transparent flex items-center h-8 ${
+            className={`flex hover:text-black dark:hover:text-white transition-colors cursor-pointer text-sm border-none bg-transparent items-center h-8 ${
               view === 'changelog' 
                 ? 'text-black dark:text-white font-semibold' 
                 : 'text-black/60 dark:text-white/60'
@@ -245,12 +250,12 @@ function Website() {
             href={GITHUB_URL} 
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center h-8 hover:text-black dark:hover:text-white transition-colors"
+            className="hidden sm:flex items-center h-8 hover:text-black dark:hover:text-white transition-colors"
           >
             GitHub
           </a>
           
-          <div className="w-px h-4 bg-black/10 dark:bg-white/15" />
+          <div className="hidden sm:block w-px h-4 bg-black/10 dark:bg-white/15" />
 
           {/* Theme Switcher */}
           <button
@@ -271,7 +276,7 @@ function Website() {
         </div>
       </nav>
 
-      {/* Orb sits behind page content so opaque cards stay readable. */}
+      {/* The orb floats above every section and stays centred. */}
       {view === 'home' && (
         <div className="fixed bottom-[32px] left-0 right-0 z-50 flex justify-center pointer-events-none">
           <motion.div
@@ -308,7 +313,7 @@ function Website() {
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -15, scale: 0.9 }}
                   transition={{ duration: 0.4, type: "spring", bounce: 0.4 }}
-                  className="px-6 py-3 bg-white/70 dark:bg-[#1A1A1E]/75 backdrop-blur-2xl border border-white/50 dark:border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] rounded-full text-[15px] font-medium text-black dark:text-white pointer-events-auto whitespace-nowrap"
+                  className="max-w-[calc(100vw-2rem)] px-6 py-3 bg-white/70 dark:bg-[#1A1A1E]/75 backdrop-blur-2xl border border-white/50 dark:border-white/10 shadow-[0_8px_32px_rgba(0,0,0,0.08)] dark:shadow-[0_8px_32px_rgba(0,0,0,0.4)] rounded-full text-center text-[15px] font-medium text-black dark:text-white pointer-events-auto sm:whitespace-nowrap"
                 >
                   "{SECTIONS[activeIdx].bubble}"
                 </motion.div>
@@ -381,45 +386,52 @@ function Website() {
         {/* 1.5. Wake Word & Keybind */}
         <motion.section
           id="wake"
-          className="editorial-section px-6"
+          className="section-shell px-6"
           onViewportEnter={() => setActiveIdx(1)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <div className="max-w-6xl mx-auto">
-            <SectionKicker index="01" label="Wake / shortcut" />
-            <div className="grid lg:grid-cols-[1.15fr_.85fr] gap-12 lg:gap-20 items-end mt-12">
+          <div className="max-w-5xl mx-auto text-center">
+            <motion.div
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ margin: "-20% 0px -20% 0px" }}
+              transition={{ duration: 0.6 }}
+            >
+              <p className="section-eyebrow">Say hello</p>
+              <h2 className="section-title">Two ways to start.</h2>
+              <p className="section-sub">
+                Say the word or reach for the shortcut. Either way, Jen is already there.
+              </p>
+            </motion.div>
+
+            <div className="mt-12 grid gap-4 md:grid-cols-2 text-left">
               <motion.div
-                initial={{ opacity: 0, y: 20 }}
+                className="tactile-card"
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ margin: "-20% 0px -20% 0px" }}
-                transition={{ duration: 0.7 }}
+                transition={{ duration: 0.6, delay: 0.05 }}
               >
-                <h2 className="editorial-display">Say it.<br /><em>Or press it.</em></h2>
-                <p className="editorial-body mt-8">
-                  Start with the wake word, the global shortcut, or the composer. The wake listener stays local; the shortcut reaches Jen from any app.
-                </p>
+                <div className="tactile-icon tone-cyan"><Mic2 className="w-5 h-5" /></div>
+                <div>
+                  <p className="tactile-label">Wake word</p>
+                  <p className="tactile-value">“Hey Jen”</p>
+                  <p className="tactile-note">The listener runs locally and waits quietly until you need it.</p>
+                </div>
               </motion.div>
 
               <motion.div
-                className="border-t border-black/[0.07] dark:border-white/10"
-                initial={{ opacity: 0, y: 20 }}
+                className="tactile-card"
+                initial={{ opacity: 0, y: 18 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ margin: "-20% 0px -20% 0px" }}
-                transition={{ duration: 0.7, delay: 0.1 }}
+                transition={{ duration: 0.6, delay: 0.12 }}
               >
-                <div className="py-6 border-b border-black/[0.07] dark:border-white/10">
-                  <div className="flex items-center justify-between editorial-meta">
-                    <span>Wake word</span>
-                    <span>local onnx</span>
-                  </div>
-                  <p className="mt-3 text-3xl md:text-4xl font-medium tracking-tight text-black dark:text-white">“Hey Jen”</p>
-                </div>
-                <div className="py-6">
-                  <div className="flex items-center justify-between editorial-meta">
-                    <span>Global shortcut</span>
-                    <span>from anywhere</span>
-                  </div>
-                  <p className="mt-3 text-2xl md:text-3xl font-mono font-medium tracking-tight text-black dark:text-white">Ctrl + Shift + R</p>
+                <div className="tactile-icon tone-blue"><Keyboard className="w-5 h-5" /></div>
+                <div>
+                  <p className="tactile-label">Global shortcut</p>
+                  <p className="tactile-value">Ctrl + Shift + R</p>
+                  <p className="tactile-note">Bring Jen up from any app without breaking your flow.</p>
                 </div>
               </motion.div>
             </div>
@@ -427,31 +439,21 @@ function Website() {
         </motion.section>
 
         {/* 2. Showcase: Music (Apple Music macOS UI) */}
-        <motion.section
-          id="music"
-          className="editorial-section px-6"
+        <motion.section 
+          className="min-h-screen flex items-center justify-center relative z-10"
           onViewportEnter={() => setActiveIdx(2)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <audio
-            ref={audioRef}
-            src={`${import.meta.env.BASE_URL}gods-plan.mp3`}
-            loop
+          <audio 
+            ref={audioRef} 
+            src={`${import.meta.env.BASE_URL}gods-plan.mp3`} 
+            loop 
             preload="auto"
             onLoadedMetadata={(e) => { e.currentTarget.currentTime = 87; }}
           />
-          <div className="max-w-6xl mx-auto">
-            <SectionKicker index="02" label="Play / now playing" />
-            <div className="grid lg:grid-cols-[.36fr_.64fr] gap-12 lg:gap-20 items-end mt-12">
-              <div>
-                <h2 className="editorial-display">Play<br /><em>anything.</em></h2>
-                <p className="editorial-body mt-8">
-                  Name a song and Jen opens the first result in your browser. The player is yours; the command is one sentence.
-                </p>
-                <p className="editorial-meta mt-8">YouTube · default browser · autoplay</p>
-              </div>
-              <motion.div
-                className="w-full max-w-[800px] h-[500px] rounded-2xl bg-[#F5F5F7]/80 dark:bg-[#1A1A1E]/80 backdrop-blur-3xl shadow-[0_20px_40px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.5)] border border-white/60 dark:border-white/5 flex overflow-hidden relative justify-self-end"
+          
+          <motion.div 
+            className="w-[800px] h-[500px] rounded-2xl bg-[#F5F5F7]/80 dark:bg-[#1A1A1E]/80 backdrop-blur-3xl shadow-[0_20px_40px_rgba(0,0,0,0.15)] dark:shadow-[0_20px_40px_rgba(0,0,0,0.5)] border border-white/60 dark:border-white/5 flex overflow-hidden relative"
             initial={{ opacity: 0, scale: 0.95, y: 40 }}
             whileInView={{ opacity: 1, scale: 1, y: 0 }}
             viewport={{ margin: "-20% 0px -20% 0px" }}
@@ -555,30 +557,17 @@ function Website() {
                  </div>
               </div>
             </div>
-              </motion.div>
-            </div>
-          </div>
+          </motion.div>
         </motion.section>
 
         {/* 3. Showcase: Smart Search */}
-        <motion.section
-          id="search"
-          className="editorial-section px-6"
+        <motion.section 
+          className="min-h-screen flex items-center justify-center relative z-10"
           onViewportEnter={() => setActiveIdx(3)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <div className="max-w-6xl mx-auto">
-            <SectionKicker index="03" label="Ask / live answer" />
-            <div className="grid lg:grid-cols-[.36fr_.64fr] gap-12 lg:gap-20 items-end mt-12">
-              <div>
-                <h2 className="editorial-display">Ask<br /><em>the room.</em></h2>
-                <p className="editorial-body mt-8">
-                  Stable questions stay local. Live questions are looked up by Jen and answered in one short reply, not a wall of links.
-                </p>
-                <p className="editorial-meta mt-8">Weather · news · prices · definitions</p>
-              </div>
-              <motion.div
-                className="w-full max-w-[680px] rounded-2xl bg-[#F5F5F7]/90 dark:bg-[#1A1A1E]/90 backdrop-blur-3xl shadow-[0_30px_60px_rgba(0,0,0,0.15)] dark:shadow-[0_30px_60px_rgba(0,0,0,0.5)] border border-white/60 dark:border-white/5 overflow-hidden flex flex-col justify-self-end"
+          <motion.div 
+            className="w-[680px] rounded-2xl bg-[#F5F5F7]/90 dark:bg-[#1A1A1E]/90 backdrop-blur-3xl shadow-[0_30px_60px_rgba(0,0,0,0.15)] dark:shadow-[0_30px_60px_rgba(0,0,0,0.5)] border border-white/60 dark:border-white/5 overflow-hidden flex flex-col"
             initial={{ opacity: 0, scale: 0.95, y: -20 }}
             whileInView={{ opacity: 1, scale: 1, y: 0 }}
             viewport={{ margin: "-20% 0px -20% 0px" }}
@@ -631,143 +620,195 @@ function Website() {
                   </div>
                </div>
             </div>
-              </motion.div>
-            </div>
-          </div>
+          </motion.div>
         </motion.section>
 
         {/* 4. Showcase: App Control */}
         <motion.section
-          id="desktop"
-          className="editorial-section px-6"
+          className="min-h-screen flex items-center justify-center relative z-10 px-4"
           onViewportEnter={() => setActiveIdx(4)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <div className="max-w-6xl mx-auto">
-            <SectionKicker index="04" label="On your desktop" />
-            <div className="grid lg:grid-cols-[.36fr_.64fr] gap-12 lg:gap-20 items-end mt-12">
-              <div>
-                <h2 className="editorial-display">No new<br /><em>workspace.</em></h2>
-                <p className="editorial-body mt-8">
-                  Jen acts inside the apps you already use. It opens Notepad, types the list, and gets out of the way.
-                </p>
-                <p className="editorial-meta mt-8">Windows 10/11 · foreground app · no screen capture</p>
-              </div>
-              <motion.div
-                className="w-full max-w-[980px] justify-self-end"
-                initial={{ opacity: 0, scale: 0.97, y: 30 }}
-                whileInView={{ opacity: 1, scale: 1, y: 0 }}
-                viewport={{ margin: "-20% 0px -20% 0px" }}
-                transition={{ type: "spring", stiffness: 120, damping: 22 }}
-              >
-                <WindowsMock />
-              </motion.div>
-            </div>
-          </div>
+          <motion.div
+            className="w-full max-w-[1000px]"
+            initial={{ opacity: 0, scale: 0.97, y: 30 }}
+            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            viewport={{ margin: "-20% 0px -20% 0px" }}
+            transition={{ type: "spring", stiffness: 120, damping: 22 }}
+          >
+            <WindowsMock />
+          </motion.div>
         </motion.section>
 
         {/* 5. Performance Section */}
         <motion.section
           id="performance"
-          className="editorial-section px-6"
+          className="section-shell px-6"
           onViewportEnter={() => setActiveIdx(5)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <div className="max-w-6xl mx-auto">
-            <SectionKicker index="05" label="Performance / latency" />
-            <div className="grid lg:grid-cols-[.9fr_1.1fr] gap-12 lg:gap-20 mt-12">
-              <div>
-                <h2 className="editorial-display">Small<br /><em>where it<br />matters.</em></h2>
-                <p className="editorial-body mt-8">
-                  The shell stays out of the way. Common commands skip inference; the local model preloads in the background.
-                </p>
-                <p className="editorial-meta mt-8">No benchmark theatre. These are the actual execution paths.</p>
-              </div>
-              <div className="border-t border-black/[0.07] dark:border-white/10">
-                {[
-                  ["23 MB", "Native shell", "Rust + Rune. No WebView, no browser tab."],
-                  ["0 calls", "Fast path", "Apps, media, volume, brightness and keys skip the model."],
-                  ["Warm", "Local model", "Preloaded at launch and released after two idle minutes."],
-                  ["GPU / CPU", "Vulkan first", "Vulkan when available; CPU fallback is downloaded too."],
-                ].map(([value, title, body], index) => (
-                  <div key={title} className="editorial-row">
-                    <span className="editorial-row-index">{String(index + 1).padStart(2, "0")}</span>
-                    <div>
-                      <h3>{title}</h3>
-                      <p>{body}</p>
-                    </div>
-                    <span className="editorial-row-tag text-right">{value}</span>
+          <div className="max-w-5xl mx-auto">
+            <motion.div
+              className="text-center"
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ margin: "-20% 0px -20% 0px" }}
+              transition={{ duration: 0.6 }}
+            >
+              <p className="section-eyebrow">Performance</p>
+              <h2 className="section-title">Fast, quietly.</h2>
+              <p className="section-sub">
+                The shell stays out of the way. Everyday commands resolve instantly, and the local model is ready when you need it.
+              </p>
+            </motion.div>
+
+            <motion.div
+              className="performance-card mt-12"
+              initial={{ opacity: 0, y: 22 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ margin: "-20% 0px -20% 0px" }}
+              transition={{ duration: 0.7, delay: 0.05 }}
+            >
+              <div className="performance-layout">
+                <div>
+                  <p className="tactile-label">The everyday path</p>
+                  <div className="mt-3 flex items-end gap-3">
+                    <span className="performance-zero">0</span>
+                    <span className="performance-unit">model calls</span>
                   </div>
-                ))}
+                  <p className="performance-note">
+                    Apps, media, volume, brightness and keys resolve before a model is involved.
+                  </p>
+                </div>
+
+                <div className="grid w-full grid-cols-2 gap-3">
+                  <div className="performance-chip"><strong>23 MB</strong><span>native shell</span></div>
+                  <div className="performance-chip"><strong>120 s</strong><span>idle release</span></div>
+                  <div className="performance-chip col-span-2"><strong>Vulkan</strong><span>GPU first · CPU fallback</span></div>
+                </div>
               </div>
-            </div>
+
+              <div className="fast-route" aria-hidden="true">
+                <span className="fast-route-pill">request</span>
+                <span className="fast-route-line"><i /></span>
+                <span className="fast-route-pill">intent</span>
+                <span className="fast-route-line fast-route-line-alt"><i /></span>
+                <span className="fast-route-pill fast-route-done"><Check className="w-3.5 h-3.5" /> done</span>
+              </div>
+            </motion.div>
           </div>
         </motion.section>
 
-        {/* 5. Roadmap Section */}
+        {/* 6. Roadmap Section */}
         <motion.section
           id="roadmap"
-          className="editorial-section px-6 bg-black/[0.01] dark:bg-black/30"
-          onViewportEnter={() => setActiveIdx(5)}
-          viewport={{ margin: "-50% 0px -50% 0px" }}
-        >
-          <div className="max-w-6xl mx-auto">
-            <SectionKicker index="06" label="Roadmap / next" />
-            <div className="grid lg:grid-cols-[.35fr_.65fr] gap-12 lg:gap-20 mt-12">
-              <div>
-                <h2 className="editorial-display">What&apos;s<br /><em>next.</em></h2>
-                <p className="editorial-body mt-8">Small, useful additions. No autonomous magic.</p>
-              </div>
-              <div className="border-t border-black/[0.07] dark:border-white/10">
-                {[
-                  ["Files & reminders", "Open, find, create and delete files; set timers and reminders.", "Next"],
-                  ["Exact window targeting", "Pick the right window or tab instead of relying on title matching.", "Reliability"],
-                  ["Streaming voice", "Speak the first sentence while the rest generates; add barge-in.", "Voice"],
-                  ["Clean release path", "Signed installer, first-run download, auto-update and a clean-VM pass.", "Ship"],
-                ].map(([title, body, tag], index) => (
-                  <div key={title} className="editorial-row">
-                    <span className="editorial-row-index">{String(index + 1).padStart(2, "0")}</span>
-                    <div>
-                      <h3>{title}</h3>
-                      <p>{body}</p>
-                    </div>
-                    <span className="editorial-row-tag text-right">{tag}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </motion.section>
-
-        {/* 6. Minimalist Download footer */}
-        <motion.section
-          id="download"
-          className="editorial-section px-6"
+          className="section-shell px-6 bg-[#f7f7f9] dark:bg-[#0b0b0d]"
           onViewportEnter={() => setActiveIdx(6)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
-          <div className="max-w-6xl mx-auto">
-            <SectionKicker index="07" label="Download / Windows" />
-            <div className="grid lg:grid-cols-[1.15fr_.85fr] gap-12 lg:gap-20 items-end border-t border-black/[0.07] dark:border-white/10 pt-10 mt-12">
-              <h2 className="editorial-display">Ready?<br /><em>Keep it close.</em></h2>
-              <div>
-                <p className="editorial-body">
-                  Install the shell once. Models and speech components download the first time they are needed.
-                </p>
-                <div className="flex flex-col sm:flex-row gap-3 mt-8">
-                  <a href={downloadUrl} className="btn-primary flex items-center justify-center gap-3 px-8 py-4 text-[15px]">
-                    <Monitor className="w-4 h-4" />
-                    Download for Windows
-                  </a>
-                  <a href={GITHUB_URL} className="btn-secondary flex items-center justify-center gap-3 px-8 py-4 text-[15px]">
-                    <Github className="w-4 h-4" />
-                    View source
-                  </a>
-                </div>
-                <p className="editorial-meta mt-8">Windows 10/11 · 64-bit · models download on first launch</p>
-              </div>
+          <div className="max-w-5xl mx-auto">
+            <motion.div
+              className="text-center"
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ margin: "-20% 0px -20% 0px" }}
+              transition={{ duration: 0.6 }}
+            >
+              <p className="section-eyebrow">What’s next</p>
+              <h2 className="section-title">A little more capable, every time.</h2>
+              <p className="section-sub">
+                Directions we are excited about. Built in the open, one release at a time.
+              </p>
+            </motion.div>
+
+            <div className="mt-12 grid gap-4 md:grid-cols-2">
+              {[
+                {
+                  icon: Sparkles,
+                  tone: "tone-cyan",
+                  title: "Memory that keeps up",
+                  body: "Jen holds the thread, so “make it 4” or “and in Delhi?” just works.",
+                  note: "Follow-ups",
+                },
+                {
+                  icon: Mic2,
+                  tone: "tone-blue",
+                  title: "Conversation that flows",
+                  body: "Interrupt, correct yourself and keep talking. Jen picks up mid-thought.",
+                  note: "Natural voice",
+                },
+                {
+                  icon: Layers,
+                  tone: "tone-mint",
+                  title: "Your apps, connected",
+                  body: "One sentence across the tools you already use — music, notes, files and more.",
+                  note: "Deeper control",
+                },
+                {
+                  icon: Lock,
+                  tone: "tone-lilac",
+                  title: "Private by default",
+                  body: "More of Jen runs on your machine; the cloud only joins when you ask.",
+                  note: "Local first",
+                },
+              ].map(({ icon: Icon, tone, title, body, note }, index) => (
+                <motion.div
+                  key={title}
+                  className="tactile-card"
+                  initial={{ opacity: 0, y: 18 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ margin: "-20% 0px -20% 0px" }}
+                  transition={{ duration: 0.55, delay: 0.04 * index }}
+                >
+                  <div className={`tactile-icon ${tone}`}><Icon className="w-5 h-5" /></div>
+                  <div>
+                    <p className="tactile-label">{note}</p>
+                    <h3 className="tactile-title">{title}</h3>
+                    <p className="tactile-note">{body}</p>
+                  </div>
+                </motion.div>
+              ))}
             </div>
+
+            <p className="mt-10 text-center text-[13px] font-light text-[var(--text-muted)]">
+              Follow the live changelog for what has landed.
+            </p>
           </div>
+        </motion.section>
+
+        {/* 7. Download footer */}
+        <motion.section
+          id="download"
+          className="section-shell px-6"
+          onViewportEnter={() => setActiveIdx(7)}
+          viewport={{ margin: "-50% 0px -50% 0px" }}
+        >
+          <motion.div
+            className="max-w-3xl mx-auto text-center"
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ margin: "-20% 0px -20% 0px" }}
+            transition={{ duration: 0.6 }}
+          >
+            <p className="section-eyebrow">Download</p>
+            <h2 className="section-title">Jen, on your desktop.</h2>
+            <p className="section-sub">
+              Install the shell once. Models and speech components arrive the first time they are needed.
+            </p>
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
+              <a href={downloadUrl} className="btn-primary flex items-center justify-center gap-3 px-8 py-4 text-[15px]">
+                <Monitor className="w-4 h-4" />
+                Download for Windows
+              </a>
+              <a href={GITHUB_URL} className="btn-secondary flex items-center justify-center gap-3 px-8 py-4 text-[15px]">
+                <Github className="w-4 h-4" />
+                View source
+              </a>
+            </div>
+            <p className="mt-6 text-xs font-light text-[var(--text-muted)]">
+              Windows 10/11 · 64-bit · Local by default
+            </p>
+          </motion.div>
         </motion.section>
           </>
         ) : (

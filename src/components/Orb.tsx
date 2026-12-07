@@ -167,13 +167,6 @@ function drawOrb(
     }
   }
 
-  // A crisp edge, not a halo: the dark face needs definition on dark pages.
-  ctx.strokeStyle = rgba(accent, 0.78)
-  ctx.lineWidth = Math.max(1.5, radius * 0.01)
-  ctx.beginPath()
-  ctx.arc(cx, cy, radius - ctx.lineWidth * 0.5, 0, Math.PI * 2)
-  ctx.stroke()
-
   ctx.restore()
 }
 
