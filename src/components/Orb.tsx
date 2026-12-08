@@ -18,12 +18,12 @@ type OrbProps = {
   getInputVolume?: () => number
   getOutputVolume?: () => number
   className?: string
+  cells?: number
 }
 
 type Rgb = [number, number, number]
 
 const DEFAULT_COLORS: [string, string] = ["#eaf6ff", "#67e8f9"]
-const GRID = 37
 
 /**
  * Jen's liquid-ink orb, rendered as a dot matrix.
@@ -37,6 +37,7 @@ export function Orb({
   colors = DEFAULT_COLORS,
   agentState = null,
   className,
+  cells = 28,
 }: OrbProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const stateRef = useRef<AgentState>(agentState)
@@ -60,6 +61,7 @@ export function Orb({
     // backing store with the scroll animation clears the canvas every frame,
     // which read as a flicker while the hero orb shrank.
     const base = 420
+    const grid = Math.max(20, Math.min(40, cells))
     const dpr = Math.min(2, window.devicePixelRatio || 1)
     canvas.width = Math.floor(base * dpr)
     canvas.height = Math.floor(base * dpr)
@@ -71,11 +73,11 @@ export function Orb({
 
     const render = (now: number) => {
       const t = reduced ? 1.2 : (now - started) / 1000
-      drawOrb(context, base, base, t, stateRef.current, colorsRef.current)
+      drawOrb(context, base, base, t, stateRef.current, colorsRef.current, grid)
       frame = requestAnimationFrame(render)
     }
 
-    drawOrb(context, base, base, 1.2, stateRef.current, colorsRef.current)
+    drawOrb(context, base, base, 1.2, stateRef.current, colorsRef.current, grid)
     if (!reduced) frame = requestAnimationFrame(render)
 
     return () => cancelAnimationFrame(frame)
@@ -98,7 +100,8 @@ function drawOrb(
   height: number,
   t: number,
   state: AgentState,
-  colors: [string, string]
+  colors: [string, string],
+  grid: number
 ) {
   ctx.clearRect(0, 0, width, height)
   const cx = width / 2
@@ -125,13 +128,13 @@ function drawOrb(
   ctx.fillStyle = face
   ctx.fillRect(cx - radius, cy - radius, radius * 2, radius * 2)
 
-  const cell = (radius * 2) / GRID
-  const dot = Math.max(1, cell * 0.5)
+  const cell = (radius * 2) / grid
+  const dot = Math.max(1, cell * (grid >= 32 ? 0.62 : 0.70))
 
-  for (let row = 0; row < GRID; row += 1) {
-    for (let col = 0; col < GRID; col += 1) {
-      const x = (col + 0.5) / GRID
-      const y = (row + 0.5) / GRID
+  for (let row = 0; row < grid; row += 1) {
+    for (let col = 0; col < grid; col += 1) {
+      const x = (col + 0.5) / grid
+      const y = (row + 0.5) / grid
       const nx = x * 2 - 1
       const ny = y * 2 - 1
       const distance = Math.hypot(nx, ny)
@@ -163,7 +166,9 @@ function drawOrb(
       ctx.fillStyle = rgba(colour, alpha)
       const px = cx + (x * 2 - 1) * radius
       const py = cy + (y * 2 - 1) * radius
-      ctx.fillRect(px - dot / 2, py - dot / 2, dot, dot)
+      const driftX = (Math.sin(row * 0.82 + t * 0.6) + Math.cos(col * 0.37 - t * 0.4)) * cell * 0.06
+      const driftY = (Math.cos(col * 0.91 - t * 0.5) + Math.sin(row * 0.43 + t * 0.3)) * cell * 0.06
+      ctx.fillRect(px - dot / 2 + driftX, py - dot / 2 + driftY, dot, dot)
     }
   }
 

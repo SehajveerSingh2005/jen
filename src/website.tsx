@@ -1,8 +1,10 @@
 import React, { useState, useEffect, Suspense, useRef } from "react";
 import ReactDOM from "react-dom/client";
-import { motion, AnimatePresence, useScroll, useTransform } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { Orb, AgentState } from "./components/Orb";
 import { AsciiField } from "./components/AsciiField";
+import { AmbientDots } from "./components/AmbientDots";
+import GradientASCII from "./components/GradientASCII";
 import { 
   Play, 
   Pause,
@@ -10,17 +12,12 @@ import {
   SkipForward, 
   Search,
   Monitor,
-  FileText,
-  Folder,
-  Globe2,
-  Check,
   Volume2,
   Mic2,
   ListMusic,
   Radio,
   Compass,
   ArrowLeft,
-  History,
   Sun,
   Moon
 } from "lucide-react";
@@ -39,6 +36,29 @@ const Github = ({ className }: { className?: string }) => (
     <path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22" />
   </svg>
 );
+
+const NEXT_STEPS = [
+  {
+    prompt: "what about tomorrow?",
+    title: "Memory that keeps up",
+    body: "Jen keeps the thread, so follow-up questions still make sense.",
+  },
+  {
+    prompt: "no, the other window",
+    title: "Corrections that land",
+    body: "Change your mind mid-sentence and keep going.",
+  },
+  {
+    prompt: "tidy up before my call",
+    title: "More of your apps",
+    body: "Files, notes, reminders and music, all by voice.",
+  },
+  {
+    prompt: "keep this on my PC",
+    title: "Local by default",
+    body: "More runs on your machine; the cloud waits for permission.",
+  },
+];
 
 const GITHUB_URL = "https://github.com/SehajveerSingh2005/jen";
 const RELEASES_URL = "https://github.com/SehajveerSingh2005/jen/releases/latest";
@@ -71,12 +91,12 @@ const SECTIONS = [
   },
   {
     id: 'apps',
-    bubble: "open notepad",
+    bubble: null,
     state: 'talking' as AgentState,
     colors: ["#ecfff9", "#5ef2c5"] as [string, string]
   },
   {
-    id: 'performance',
+    id: 'quiet',
     bubble: null,
     state: null,
     colors: ["#f4f7f8", "#eceff3"] as [string, string]
@@ -88,7 +108,7 @@ const SECTIONS = [
     colors: ["#f4f7f8", "#eceff3"] as [string, string]
   },
   {
-    id: 'download',
+    id: 'details',
     bubble: null,
     state: null,
     colors: ["#f4f7f8", "#eceff3"] as [string, string]
@@ -102,7 +122,6 @@ function Website() {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [downloadUrl, setDownloadUrl] = useState(RELEASES_URL);
-  const [version, setVersion] = useState("v0.1.0");
   const [isAudioUnlocked, setIsAudioUnlocked] = useState(false);
   const [view, setView] = useState<'home' | 'changelog'>('home');
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
@@ -139,9 +158,6 @@ function Website() {
     fetch("https://api.github.com/repos/SehajveerSingh2005/jen/releases/latest")
       .then(res => res.json())
       .then(data => {
-        if (data && data.tag_name) {
-          setVersion(data.tag_name);
-        }
         if (data && data.assets) {
           // Look for an MSI or EXE installer
           const installerAsset = data.assets.find((a: any) => a.name.endsWith('.msi') || a.name.endsWith('-setup.exe'));
@@ -204,14 +220,16 @@ function Website() {
   // scroll cue, not pressed against either edge.
   const heroOrbSize = Math.min(290, Math.max(230, windowHeight * 0.31));
   const startY = 32 + heroOrbSize / 2 - windowHeight * 0.33;
-  const scrolledOrbSize = windowWidth < 760 ? 84 : 108;
+  const scrolledOrbSize = windowWidth < 760 ? 112 : 140;
   const orbSize = useTransform(scrollY, [0, scrollDistance], [heroOrbSize, scrolledOrbSize]);
   const orbY = useTransform(scrollY, [0, scrollDistance], [startY, 0]);
   const bubbleBottom = useTransform(orbSize, (size) => 32 + Number(size) + 24);
+  const auraOpacity = useTransform(scrollY, [0, scrollDistance * 0.8], [1, 0]);
 
   return (
     <div className="min-h-screen relative overflow-x-hidden bg-[var(--bg-color)] font-sans selection:bg-black selection:text-white dark:selection:bg-white dark:selection:text-black transition-colors duration-350">
       <div className="grain-overlay" />
+      <AmbientDots />
       
       {/* Navigation */}
       <nav className="glass-nav">
@@ -226,13 +244,13 @@ function Website() {
           />
           <span className="font-medium tracking-tight text-black dark:text-white text-xl">Jen</span>
         </div>
-        <div className="flex items-center gap-3 sm:gap-6 text-sm font-medium text-black/60 dark:text-white/60">
+        <div className="flex items-center gap-3 sm:gap-6 text-sm font-medium text-black/70 dark:text-white/80">
           <button 
             onClick={() => setView(view === 'home' ? 'changelog' : 'home')}
             className={`flex hover:text-black dark:hover:text-white transition-colors cursor-pointer text-sm border-none bg-transparent items-center h-8 ${
               view === 'changelog' 
                 ? 'text-black dark:text-white font-semibold' 
-                : 'text-black/60 dark:text-white/60'
+                : 'text-black/70 dark:text-white/80'
             }`}
           >
             Changelog
@@ -251,7 +269,7 @@ function Website() {
           {/* Theme Switcher */}
           <button
             onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')}
-            className="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer text-black/65 dark:text-white/65 hover:text-black dark:hover:text-white border-none bg-transparent flex items-center justify-center"
+            className="w-8 h-8 rounded-full hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer text-black/75 dark:text-white/80 hover:text-black dark:hover:text-white border-none bg-transparent flex items-center justify-center"
             aria-label="Toggle Theme"
           >
             {theme === 'light' ? (
@@ -277,11 +295,13 @@ function Website() {
             transition={{ duration: 0.5, delay: 0.5, ease: "easeOut" }}
             style={{ width: orbSize, height: orbSize, y: orbY }}
           >
+            <motion.div className="orb-aura" aria-hidden="true" style={{ opacity: auraOpacity }} />
             <Suspense fallback={<div className="w-full h-full rounded-full bg-black/[0.03] animate-pulse" />}>
               <Orb
-                className="w-full h-full"
+                className="orb-canvas w-full h-full"
                 colors={SECTIONS[activeIdx].colors}
                 agentState={SECTIONS[activeIdx].state}
+                cells={activeIdx === 0 ? 37 : 28}
                 resizeDebounce={0}
               />
             </Suspense>
@@ -314,32 +334,49 @@ function Website() {
         </motion.div>
       )}
 
-      <main className="relative w-full pb-[20vh]">
+      <main className="relative w-full">
         {view === 'home' ? (
           <>
             {/* 1. Hero Section */}
             <motion.section 
-              className="min-h-screen flex flex-col items-center justify-start pt-[12vh] relative z-10"
+              className="min-h-screen flex flex-col items-center justify-start pt-[15vh] relative z-10"
           onViewportEnter={() => setActiveIdx(0)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
+          <div className="hero-field" aria-hidden="true">
+            <GradientASCII
+              colors={
+                theme === 'light'
+                  ? ['#0e7490', '#bae6fd', '#38bdf8', '#0f172a']
+                  : ['#020617', '#0e7490', '#67e8f9', '#f8fafc']
+              }
+              shape="rise"
+              characters=" .:-=+*#%@"
+              cellSize={16}
+              density={0.7}
+              glyphOpacity={0.7}
+              gradientOpacity={theme === 'light' ? 0.42 : 0.6}
+              glow={0.1}
+              flicker={0.08}
+              softness={0.8}
+              scale={0.85}
+              flow={0.35}
+              speed={0.45}
+              grain={0.03}
+              variation={1}
+              mouseInteraction={false}
+              clickEffect="none"
+              intro
+              lightMode={theme === 'light'}
+              style={{ transform: "scaleY(-1)" }}
+            />
+          </div>
+
           <motion.div
             initial="hidden"
             animate="visible"
-            className="text-center"
+            className="relative z-10 text-center"
           >
-            <motion.div 
-              variants={{
-                hidden: { opacity: 0, y: 15 },
-                visible: { opacity: 1, y: 0 }
-              }}
-              transition={{ duration: 0.6, delay: 0.2 }}
-              className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5 mb-8"
-            >
-               <div className="w-2 h-2 rounded-full bg-[#27C93F] animate-pulse" />
-               <span className="text-[11px] font-bold tracking-widest uppercase text-black/60 dark:text-white/60">{version} — Public Beta</span>
-            </motion.div>
-            
             <motion.h1 
               variants={{
                 hidden: { opacity: 0, y: 25 },
@@ -365,7 +402,7 @@ function Website() {
           </motion.div>
           
           <motion.div 
-            className="absolute bottom-12 opacity-30 flex flex-col items-center gap-2"
+            className="absolute bottom-12 z-10 opacity-30 flex flex-col items-center gap-2"
             initial={{ opacity: 0 }}
             animate={{ opacity: 0.3 }}
             transition={{ delay: 1, duration: 1 }}
@@ -392,9 +429,9 @@ function Website() {
               transition={{ duration: 0.65 }}
             >
               <p className="chapter-rail">jen / wake</p>
-              <h2 className="chapter-title chapter-title-left">Say hey.</h2>
+              <h2 className="chapter-title chapter-title-left">Hey Jen.</h2>
               <p className="chapter-sub chapter-sub-left">
-                Jen listens for one phrase, locally, and opens the composer when you say it. Prefer keys? The shortcut reaches it from any app.
+                That is the whole interface. Say it from anywhere, then ask, open, or play. No window to find, no chat to open.
               </p>
               <div className="mt-7 flex flex-wrap gap-2">
                 <span className="chapter-chip"><i /> Wake word on</span>
@@ -410,7 +447,7 @@ function Website() {
               transition={{ duration: 0.75, delay: 0.08 }}
             >
               <div className="wake-dock">
-                <p className="app-rail">ready</p>
+                <p className="app-rail">listening</p>
                 <div className="app-suggestions">
                   <span className="app-suggestion">Open Notepad</span>
                   <span className="app-suggestion">Weather in Tokyo</span>
@@ -615,72 +652,49 @@ function Website() {
           </motion.div>
         </motion.section>
 
-        {/* 4. Showcase: App Control */}
+        {/* 4. Showcase: Commands across the desktop */}
         <motion.section
-          className="min-h-screen flex items-center justify-center relative z-10 px-4"
+          className="min-h-screen flex items-center justify-center relative z-10 px-6 py-16"
           onViewportEnter={() => setActiveIdx(4)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
           <motion.div
-            className="w-full max-w-[1000px]"
-            initial={{ opacity: 0, scale: 0.97, y: 30 }}
-            whileInView={{ opacity: 1, scale: 1, y: 0 }}
+            className="w-full max-w-[1280px]"
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 1 }}
             viewport={{ margin: "-20% 0px -20% 0px" }}
-            transition={{ type: "spring", stiffness: 120, damping: 22 }}
+            transition={{ duration: 0.5 }}
           >
-            <WindowsMock />
+            <CommandCollage />
           </motion.div>
         </motion.section>
 
-        {/* 5. Performance Section */}
+        {/* 5. Quiet layer */}
         <motion.section
-          id="performance"
-          className="chapter px-6"
+          id="quiet"
+          className="chapter chapter-quiet px-6"
           onViewportEnter={() => setActiveIdx(5)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
           <AsciiField />
-          <div className="chapter-inner">
+          <div className="chapter-inner text-center quiet-inner">
             <motion.div
-              className="text-center"
               initial={{ opacity: 0, y: 16 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ margin: "-20% 0px -20% 0px" }}
               transition={{ duration: 0.6 }}
             >
-              <p className="chapter-rail">jen / fast path</p>
-              <h2 className="chapter-title">Fast, quietly.</h2>
+              <p className="chapter-rail">jen / quiet</p>
+              <h2 className="chapter-title">Nothing to open.</h2>
               <p className="chapter-sub">
-                The shell stays out of the way. Everyday commands resolve before a model is involved, and the local model is ready when you need it.
+                No app window. No chat. No tab. Jen waits in the tray, hears one phrase, and gets out of the way.
               </p>
-            </motion.div>
-
-            <motion.div
-              className="chapter-stage"
-              initial={{ opacity: 0, y: 22 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ margin: "-15% 0px -15% 0px" }}
-              transition={{ duration: 0.7, delay: 0.05 }}
-            >
-              <div className="app-telemetry">
-                <span><b>0</b> model calls</span>
-                <span><b>23 MB</b> native shell</span>
-                <span><b>120 s</b> idle release</span>
-                <span><b>Vulkan</b> GPU first · CPU fallback</span>
-              </div>
-
-              <div className="app-command app-command-large">
-                <span className="app-sender">you</span>
-                <p>open notepad</p>
-                <span className="app-done"><Check className="w-3.5 h-3.5" /> done</span>
-              </div>
-
-              <div className="app-route" aria-hidden="true">
-                <span>request</span>
-                <i className="app-route-line"><b /></i>
-                <span>intent</span>
-                <i className="app-route-line app-route-line-alt"><b /></i>
-                <span>execute</span>
+              <div className="quiet-line" aria-label="Jen lives in the tray, wakes on Hey Jen, or opens with Ctrl Shift R">
+                <span>in the tray</span>
+                <i />
+                <span>“Hey Jen”</span>
+                <i />
+                <span>Ctrl + Shift + R</span>
               </div>
             </motion.div>
           </div>
@@ -689,7 +703,7 @@ function Website() {
         {/* 6. Roadmap Section */}
         <motion.section
           id="roadmap"
-          className="chapter px-6"
+          className="chapter chapter-next px-6"
           onViewportEnter={() => setActiveIdx(6)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
@@ -703,88 +717,137 @@ function Website() {
               transition={{ duration: 0.6 }}
             >
               <p className="chapter-rail">jen / next</p>
-              <h2 className="chapter-title">The next conversations.</h2>
+              <h2 className="chapter-title">What&apos;s next.</h2>
               <p className="chapter-sub">
-                A few directions we are building toward — less setup, more flow.
+                The same one sentence, reaching further.
               </p>
             </motion.div>
 
             <motion.div
-              className="next-grid"
-              initial={{ opacity: 0, y: 22 }}
+              className="next-ledger"
+              initial={{ opacity: 0, y: 20 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ margin: "-15% 0px -15% 0px" }}
               transition={{ duration: 0.7, delay: 0.05 }}
             >
-              <div className="next-thread app-thread">
-                <div className="app-thread-inner">
-                  <div className="app-message app-message-user">
-                    <p>remind me to call mom at six</p>
+              {NEXT_STEPS.map((step, index) => (
+                <motion.div
+                  key={step.prompt}
+                  className="next-row"
+                  initial={{ opacity: 0, y: 12 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ margin: "-10% 0px -10% 0px" }}
+                  transition={{ duration: 0.45, delay: index * 0.05 }}
+                >
+                  <p className="next-prompt">“{step.prompt}”</p>
+                  <div className="next-outcome">
+                    <p>{step.title}</p>
+                    <span>{step.body}</span>
                   </div>
-                  <div className="app-message app-message-jen">
-                    <span>jen</span>
-                    <p>noted. want it every Tuesday?</p>
-                  </div>
-                  <div className="app-message app-message-user">
-                    <p>yes, and play something quiet</p>
-                  </div>
-                  <div className="app-message app-message-jen">
-                    <span>jen</span>
-                    <p>done. starting your evening playlist.</p>
-                  </div>
-                  <div className="app-composer app-composer-chat">
-                    <span className="app-talk"><span className="app-talk-glyph" aria-hidden="true" /> talk</span>
-                    <span className="app-placeholder">ask, open, play…</span>
-                    <span className="app-send" aria-hidden="true">→</span>
-                  </div>
-                </div>
-              </div>
-
-              <aside className="next-horizon app-horizon">
-                <div className="app-horizon-head">
-                  <p className="app-rail">on the horizon</p>
-                  <span className="app-explore">in exploration</span>
-                </div>
-                {[
-                  ["Memory that keeps up", "Follow-ups without repeating yourself."],
-                  ["Conversation that flows", "Interrupt, correct, keep talking."],
-                  ["Every app, one voice", "Music, notes, files, and more."],
-                  ["Private by default", "Local first; cloud only when asked."],
-                ].map(([title, body], index) => (
-                  <div className="app-horizon-item" key={title}>
-                    <span className="app-horizon-index">{String(index + 1).padStart(2, "0")}</span>
-                    <div>
-                      <p>{title}</p>
-                      <span>{body}</span>
-                    </div>
-                  </div>
-                ))}
-              </aside>
+                </motion.div>
+              ))}
             </motion.div>
           </div>
         </motion.section>
 
-        {/* 7. Download footer */}
+        {/* 7. Native details */}
         <motion.section
-          id="download"
-          className="chapter chapter-closing px-6"
+          id="details"
+          className="chapter chapter-details px-6"
           onViewportEnter={() => setActiveIdx(7)}
           viewport={{ margin: "-50% 0px -50% 0px" }}
         >
           <AsciiField />
-          <motion.div
-            className="chapter-inner text-center"
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ margin: "-20% 0px -20% 0px" }}
-            transition={{ duration: 0.7 }}
-          >
+          <div className="chapter-inner details-inner">
+            <motion.div
+              className="text-center"
+              initial={{ opacity: 0, y: 18 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ margin: "-20% 0px -20% 0px" }}
+              transition={{ duration: 0.65 }}
+            >
+              <p className="chapter-rail">jen / native</p>
+              <h2 className="chapter-title">Native, by design.</h2>
+              <p className="chapter-sub">
+                Not a website in a window. A small Windows app built in Rust on{" "}
+                <a
+                  href="https://github.com/anomalyco/rune"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="chapter-link"
+                >
+                  Rune
+                </a>.
+              </p>
+              <p className="details-meta">Windows 10/11 · 64-bit · one installer · models on first run</p>
+            </motion.div>
+
+            <div className="details-facts">
+              <div className="detail-fact">
+                <strong>23 MB</strong>
+                <p>The whole shell. No browser inside.</p>
+              </div>
+              <div className="detail-fact">
+                <strong>0</strong>
+                <p>Model calls for apps, media, volume and keys.</p>
+              </div>
+              <div className="detail-fact">
+                <strong>local</strong>
+                <p>Wake word and speech stay on your PC. Cloud only when asked.</p>
+              </div>
+              <div className="detail-fact">
+                <strong>native</strong>
+                <p>Rust + Rune. No WebView, no browser tab.</p>
+              </div>
+            </div>
+          </div>
+        </motion.section>
+
+        <footer className="ascii-footer">
+          <div className="ascii-footer-art">
+            <GradientASCII
+              colors={
+                theme === 'light'
+                  ? ['#0e7490', '#bae6fd', '#38bdf8', '#0f172a']
+                  : ['#020617', '#0e7490', '#67e8f9', '#f8fafc']
+              }
+              shape="rise"
+              characters=" .:-=+*#%@"
+              cellSize={14}
+              density={0.8}
+              glyphOpacity={0.9}
+              gradientOpacity={theme === 'light' ? 0.72 : 1}
+              glow={0.22}
+              flicker={0.12}
+              softness={0.65}
+              scale={0.85}
+              flow={0.45}
+              speed={0.7}
+              grain={0.04}
+              variation={2}
+              mouseInteraction
+              clickEffect="wave"
+              intro
+              lightMode={theme === 'light'}
+            />
+          </div>
+
+          <div className="ascii-footer-meta">
+            <span>© 2026 Jen · public beta</span>
+            <div className="ascii-footer-links">
+              <button type="button" onClick={() => setView('changelog')}>Changelog</button>
+              <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
+              <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">Releases</a>
+            </div>
+          </div>
+
+          <div className="ascii-footer-cta">
             <p className="chapter-rail">jen / ready</p>
-            <h2 className="chapter-title">Take Jen home.</h2>
+            <h2 className="chapter-title">your pc<br />is all ears.</h2>
             <p className="chapter-sub">
-              Install the shell once. Models and speech components arrive the first time they are needed.
+              One installer. Models and speech arrive on first run.
             </p>
-            <div className="app-closing-actions">
+            <div className="app-closing-actions download-actions">
               <a href={downloadUrl} className="app-download-primary">
                 <Monitor className="w-4 h-4" />
                 Download for Windows
@@ -794,9 +857,9 @@ function Website() {
                 View source
               </a>
             </div>
-            <p className="app-closing-meta">Windows 10/11 · 64-bit · local by default</p>
-          </motion.div>
-        </motion.section>
+            <p className="app-closing-meta">Windows 10/11 · 64-bit · public beta</p>
+          </div>
+        </footer>
           </>
         ) : (
           <ChangelogView onBack={() => setView('home')} />
@@ -806,53 +869,118 @@ function Website() {
   );
 }
 
-function WindowsMock() {
+function CommandCollage() {
+  const reduce = useReducedMotion();
+  const reveal = (delay: number) =>
+    reduce
+      ? {
+          initial: { opacity: 0 },
+          whileInView: { opacity: 1 },
+          viewport: { once: true, margin: "-10% 0px -10% 0px" },
+          transition: { duration: 0.2, delay },
+        }
+      : {
+          initial: { opacity: 0, scale: 0.92, y: 24 },
+          whileInView: { opacity: 1, scale: 1, y: 0 },
+          viewport: { once: true, margin: "-10% 0px -10% 0px" },
+          transition: { type: "spring" as const, stiffness: 170, damping: 26, delay },
+        };
+
   return (
-    <div className="windows-scene" role="img" aria-label="Jen typing a list in Notepad on a Windows desktop">
-      <div className="windows-wallpaper" />
-      <span className="windows-label">JEN · WINDOWS</span>
-
-      <div className="windows-notepad">
-        <div className="windows-titlebar">
-          <span className="windows-title"><FileText /> Untitled - Notepad</span>
-          <span className="windows-controls" aria-hidden="true">
-            <i className="minimize" />
-            <i className="maximize" />
-            <i className="close" />
-          </span>
+    <div
+      className="collage"
+      role="img"
+      aria-label="Jen acting across six apps from spoken commands: a note, a reminder, the weather, music, files and the volume"
+    >
+      <motion.div className="collage-slot collage-notepad" {...reveal(0.02)}>
+        <div className="collage-window">
+          <div className="collage-window-head">
+            <span className="collage-window-dot" />
+            notepad
+          </div>
+          <div className="collage-note">
+            <p className="collage-note-title">tomorrow</p>
+            <p>— send the invoice</p>
+            <p>— book the 9:30 call</p>
+            <p>— pick up the package</p>
+          </div>
+          <span className="collage-command">“type tomorrow’s list”</span>
         </div>
-        <div className="windows-notepad-body">
-          <p>tomorrow</p>
-          <p>— send the invoice</p>
-          <p>— book the 9:30 call</p>
-          <p>— pick up the package</p>
-          <span className="windows-caret" />
-        </div>
-      </div>
+      </motion.div>
 
-      <div className="windows-jen">
-        <div className="windows-jen-orb">
-          <Orb agentState="talking" colors={["#ecfdf5", "#34d399"]} />
+      <motion.div className="collage-slot collage-weather" {...reveal(0.12)}>
+        <div className="collage-window">
+          <div className="collage-window-head">
+            <span className="collage-window-dot warm" />
+            weather
+          </div>
+          <p className="collage-temp">18°</p>
+          <p className="collage-place">Tokyo · clear</p>
+          <span className="collage-command">“weather in Tokyo”</span>
         </div>
-        <div className="windows-jen-copy">
-          <span>hey jen</span>
-          <strong>type tomorrow's list in notepad</strong>
+      </motion.div>
+
+      <motion.div className="collage-slot collage-reminders" {...reveal(0.22)}>
+        <div className="collage-window">
+          <div className="collage-window-head">
+            <span className="collage-window-dot mint" />
+            reminders
+          </div>
+          <div className="collage-reminder">
+            <span>Call mom</span>
+            <small>today, 6:00</small>
+          </div>
+          <div className="collage-reminder">
+            <span>Book the 9:30</span>
+            <small>tomorrow</small>
+          </div>
+          <span className="collage-command">“remind me at six”</span>
         </div>
-        <span className="windows-done"><Check /> done</span>
-      </div>
+      </motion.div>
 
-      <div className="windows-toast"><Check /> Notepad is ready</div>
+      <motion.div className="collage-slot collage-now-playing" {...reveal(0.32)}>
+        <div className="collage-window">
+          <div className="collage-window-head">
+            <span className="collage-window-dot lilac" />
+            now playing
+          </div>
+          <div className="collage-track">
+            <img src={`${import.meta.env.BASE_URL}gods-plan.jpg`} alt="" className="collage-cover" />
+            <div>
+              <p>God&apos;s Plan</p>
+              <small>Drake · Scorpion</small>
+            </div>
+          </div>
+          <div className="collage-progress"><i /></div>
+          <span className="collage-command">“play some Drake”</span>
+        </div>
+      </motion.div>
 
-      <div className="windows-taskbar">
-        <span className="windows-start" aria-hidden="true">
-          <i /><i /><i /><i />
-        </span>
-        <span className="windows-search"><Search /> <span>Search</span></span>
-        <span className="windows-apps" aria-hidden="true"><FileText /><Folder /><Globe2 /></span>
-        <span className="windows-clock"><strong>9:41 AM</strong><small>12/07/2026</small></span>
-      </div>
+      <motion.div className="collage-slot collage-files" {...reveal(0.42)}>
+        <div className="collage-window">
+          <div className="collage-window-head">
+            <span className="collage-window-dot warm" />
+            downloads
+          </div>
+          <div className="collage-file"><span>invoice.pdf</span><small>2.4 MB</small></div>
+          <div className="collage-file"><span>meeting-notes.md</span><small>18 KB</small></div>
+          <div className="collage-file"><span>jen-setup.exe</span><small>23 MB</small></div>
+          <span className="collage-command">“find the invoice”</span>
+        </div>
+      </motion.div>
+
+      <motion.div className="collage-slot collage-volume" {...reveal(0.52)}>
+        <div className="collage-window collage-osd">
+          <div className="collage-osd-head">
+            <span>volume</span>
+            <strong>42</strong>
+          </div>
+          <div className="collage-slider"><i /></div>
+          <span className="collage-command">“turn it down”</span>
+        </div>
+      </motion.div>
     </div>
-  )
+  );
 }
 
 interface ChangelogItem {
@@ -868,10 +996,38 @@ interface ChangelogItem {
 
 const CHANGELOG_DATA: ChangelogItem[] = [
   {
+    version: "v0.4b",
+    date: "August 8, 2026",
+    tagline: "Live dictation, spoken replies and a calmer shell",
+    isLatest: true,
+    categories: [
+      {
+        title: "Features",
+        items: [
+          "Live Dictation: Speak into the active app with word-by-word transcription and natural punctuation pauses.",
+          "Spoken Replies: Edge TTS reads replies aloud, with a short wake-word greeting.",
+          "Noise-resistant Wake: RMS gating and multi-frame verification keep coughs and room noise from waking Jen.",
+          "Settings Rework: Model downloads, speech and shortcut controls now sit in one cleaner panel."
+        ]
+      },
+      {
+        title: "Improvements",
+        items: [
+          "Orb Polish: The orb is centred and now enters with a smoother 3D motion."
+        ]
+      },
+      {
+        title: "Bug Fixes",
+        items: [
+          "Settings Dragging: The settings window can be dragged normally again."
+        ]
+      }
+    ]
+  },
+  {
     version: "v0.3.1b",
     date: "May 19, 2026",
     tagline: "Auto-Update Engine & Suffix Normalization",
-    isLatest: true,
     categories: [
       {
         title: "Features",
@@ -935,146 +1091,92 @@ const CHANGELOG_DATA: ChangelogItem[] = [
 ];
 
 function ChangelogView({ onBack }: { onBack: () => void }) {
+  const latest = CHANGELOG_DATA[0];
+
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      className="max-w-4xl mx-auto px-6 pt-32 pb-48"
+      className="changelog-page"
     >
-      {/* Back Button */}
-      <button
-        onClick={onBack}
-        className="inline-flex items-center gap-2 text-xs font-mono uppercase tracking-widest text-black/40 dark:text-white/40 hover:text-black dark:hover:text-white transition-colors mb-10 cursor-pointer border-none bg-transparent group"
-      >
-        <ArrowLeft className="w-3.5 h-3.5 group-hover:-translate-x-1 transition-transform" />
-        Back to Home
-      </button>
+      <div className="changelog-inner">
+        <button type="button" onClick={onBack} className="changelog-back">
+          <ArrowLeft className="w-3.5 h-3.5" />
+          Back to home
+        </button>
 
-      {/* Header */}
-      <div className="mb-12 text-left">
-        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-black/5 dark:bg-white/5 border border-black/5 dark:border-white/5 mb-6">
-          <History className="w-3.5 h-3.5 text-black/60 dark:text-white/60" />
-          <span className="text-[10px] font-mono uppercase tracking-widest text-black/60 dark:text-white/60">System Feed</span>
-        </div>
-        
-        <h1 className="text-6xl md:text-7xl font-medium tracking-tight text-black dark:text-white mb-6 leading-none">
-          Releases<span className="text-black/25 dark:text-white/25">.</span>
-        </h1>
-        
-        <p className="text-lg md:text-xl text-black/50 dark:text-white/50 font-light max-w-xl leading-relaxed">
-          Continuous iterations, minor details, and major upgrades. Track the engineering timeline of Jen.
-        </p>
-      </div>
+        <header className="changelog-head">
+          <p className="chapter-rail">jen / changelog</p>
+          <h1>Changelog<span>.</span></h1>
+          <p>
+            Release notes for Jen. Latest is <strong>{latest.version}</strong>.
+          </p>
+        </header>
 
-      {/* Changelog Cards Stack */}
-      <div className="space-y-12">
-        {CHANGELOG_DATA.map((release) => (
-          <div 
-            key={release.version}
-            className="bg-white dark:bg-white/[0.03] border border-black/[0.06] dark:border-white/10 rounded-[32px] p-8 md:p-12 shadow-[0_4px_30px_rgba(0,0,0,0.01)] dark:shadow-[0_4px_30px_rgba(0,0,0,0.3)] hover:border-black/10 dark:hover:border-white/20 transition-all duration-300 relative overflow-hidden group"
-          >
-            {/* Subtle Gradient Glow for Latest Release */}
-            {release.isLatest && (
-              <div className="absolute top-0 right-0 w-80 h-80 bg-indigo-500/5 blur-[80px] rounded-full pointer-events-none" />
-            )}
-
-            {/* Top Meta info */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-black/5 dark:border-white/5 pb-6 mb-8">
-              <div className="flex items-center gap-3">
-                <span className={`font-mono text-base font-semibold tracking-tight px-3 py-1 rounded-lg ${
-                  release.isLatest 
-                    ? 'bg-black dark:bg-white text-white dark:text-black' 
-                    : 'bg-black/5 dark:bg-white/5 text-black/60 dark:text-white/60'
-                }`}>
-                  {release.version}
-                </span>
-                {release.isLatest && (
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono tracking-widest bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/15 dark:border-emerald-500/30">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                    Latest
-                  </span>
-                )}
+        <div className="changelog-feed">
+          {CHANGELOG_DATA.map((release) => (
+            <article
+              key={release.version}
+              id={`release-${release.version.replace(/\s+/g, "-")}`}
+              className="release"
+            >
+              <div className="release-head">
+                <div className="release-title">
+                  <span className="release-tag">{release.version}</span>
+                  {release.isLatest && (
+                    <span className="release-latest"><i /> latest</span>
+                  )}
+                </div>
+                <span className="release-date">{release.date}</span>
               </div>
-              
-              <span className="font-mono text-xs text-black/35 dark:text-white/35 tracking-wider">
-                {release.date}
-              </span>
-            </div>
 
-            {/* Tagline */}
-            <h3 className="text-3xl md:text-4xl font-medium tracking-tight text-black dark:text-white mb-8 leading-tight">
-              {release.tagline}
-            </h3>
+              <h2>{release.tagline}</h2>
 
-            {/* Custom Monospaced Categories list */}
-            <div className="space-y-6">
-              {release.categories.map((cat) => {
-                const getCategoryHeader = () => {
-                  switch (cat.title) {
-                    case "Features":
-                      return (
-                        <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-100/50 dark:border-indigo-900/30 w-fit">
-                          <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
-                          <span className="font-mono text-[10px] font-bold tracking-wider text-indigo-600 dark:text-indigo-400 uppercase">Features</span>
-                        </div>
-                      );
-                    case "Improvements":
-                      return (
-                        <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-100/50 dark:border-emerald-900/30 w-fit">
-                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                          <span className="font-mono text-[10px] font-bold tracking-wider text-emerald-600 dark:text-emerald-400 uppercase">Improvements</span>
-                        </div>
-                      );
-                    case "Bug Fixes":
-                      return (
-                        <div className="flex items-center gap-2 px-3 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-100/50 dark:border-amber-900/30 w-fit">
-                          <span className="w-1.5 h-1.5 rounded-full bg-amber-500" />
-                          <span className="font-mono text-[10px] font-bold tracking-wider text-amber-600 dark:text-amber-400 uppercase">Bug Fixes</span>
-                        </div>
-                      );
-                  }
-                };
-
-                return (
-                  <div key={cat.title} className="bg-black/[0.01] dark:bg-white/[0.01] border border-black/[0.04] dark:border-white/10 rounded-2xl p-6 md:p-8 space-y-6">
-                    {/* Category Title Badge */}
-                    {getCategoryHeader()}
-
-                    {/* Content List */}
-                    <div className="space-y-4">
-                      {cat.items.map((item, itemIdx) => {
+              <div className="release-categories">
+                {release.categories.map((category) => (
+                  <section key={category.title} className="release-category">
+                    <h3 className={`release-cat release-cat-${category.title.toLowerCase().replace(/\s+/g, "-")}`}>
+                      <i />
+                      {category.title}
+                    </h3>
+                    <ul>
+                      {category.items.map((item, index) => {
                         const parts = item.split(":");
-                        if (parts.length > 1) {
-                          return (
-                            <div key={itemIdx} className="flex gap-3 items-start text-left text-[15px] leading-relaxed border-b border-black/[0.03] dark:border-white/[0.03] pb-4 last:border-0 last:pb-0">
-                              <span className="text-black/30 dark:text-white/30 select-none mt-1 font-mono text-xs">—</span>
-                              <div>
-                                <span className="font-semibold text-black dark:text-white tracking-tight">{parts[0]}</span>
-                                <span className="text-black/65 dark:text-white/65">: {parts.slice(1).join(":")}</span>
-                              </div>
-                            </div>
-                          );
-                        }
                         return (
-                          <div key={itemIdx} className="flex gap-3 items-start text-left text-[15px] leading-relaxed text-black/65 dark:text-white/65 border-b border-black/[0.03] dark:border-white/[0.03] pb-4 last:border-0 last:pb-0">
-                            <span className="text-black/30 dark:text-white/30 select-none mt-1 font-mono text-xs">—</span>
-                            <span>{item}</span>
-                          </div>
+                          <li key={index}>
+                            {parts.length > 1 ? (
+                              <>
+                                <strong>{parts[0]}</strong>
+                                <span>{parts.slice(1).join(":")}</span>
+                              </>
+                            ) : (
+                              <span>{item}</span>
+                            )}
+                          </li>
                         );
                       })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
+                    </ul>
+                  </section>
+                ))}
+              </div>
+            </article>
+          ))}
+        </div>
 
+        <footer className="changelog-footer">
+          <span>jen / public beta</span>
+          <div>
+            <button type="button" onClick={onBack}>Home</button>
+            <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a href={RELEASES_URL} target="_blank" rel="noopener noreferrer">Releases</a>
           </div>
-        ))}
+        </footer>
       </div>
     </motion.div>
   );
 }
+
 
 const rootElement = document.getElementById("root");
 if (rootElement) {
